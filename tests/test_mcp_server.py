@@ -7,8 +7,9 @@ from starlette.applications import Starlette
 from starlette.responses import JSONResponse
 from starlette.routing import Route
 
-from src.session import SessionUser
 import src.mcp_server as mcp_server
+from src.session import SessionUser
+
 
 def create_test_app():
     async def identity(request):
@@ -20,8 +21,10 @@ def create_test_app():
                 "role": user.role,
             }
         )
+
     inner_app = Starlette(routes=[Route("/", identity)])
     return mcp_server.SessionAuthMiddleware(inner_app)
+
 
 def test_mcp_rejects_missing_token():
     client = TestClient(create_test_app())

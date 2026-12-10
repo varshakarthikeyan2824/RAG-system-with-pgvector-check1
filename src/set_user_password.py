@@ -2,8 +2,10 @@ import argparse
 from getpass import getpass
 
 import psycopg
+
 from src.config import get_settings
 from src.security import hash_password
+
 
 def main():
     parser = argparse.ArgumentParser(description="Set a password for an existing user.")

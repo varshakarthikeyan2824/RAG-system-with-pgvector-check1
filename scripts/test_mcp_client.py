@@ -1,14 +1,15 @@
 import asyncio
 from getpass import getpass
+from html.parser import HTMLParser
 
 import httpx
 from mcp import ClientSession
 from mcp.client.streamable_http import streamablehttp_client
 from mcp.types import ElicitResult
-from html.parser import HTMLParser
 
 API_URL = "http://127.0.0.1:8000"
 MCP_URL = "http://127.0.0.1:8001/mcp"
+
 
 class CSRFTokenParser(HTMLParser):
     """Extract the CSRF token from the login page."""
@@ -22,6 +23,7 @@ class CSRFTokenParser(HTMLParser):
             attributes = dict(attrs)
             if attributes.get("id") == "csrf_token":
                 self.token = attributes.get("value")
+
 
 async def elicitation_callback(context, params):
     """Ask the user to explicitly confirm ticket creation."""
@@ -49,7 +51,7 @@ async def main():
     password = getpass("Password: ")
     question = input("Knowledge question: ")
 
-        # Establish a browser-style session and obtain the CSRF token.
+    # Establish a browser-style session and obtain the CSRF token.
     async with httpx.AsyncClient() as client:
         page = await client.get(f"{API_URL}/knowledge")
 
