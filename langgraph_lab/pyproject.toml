@@ -11,6 +11,7 @@ dependencies = [
     "uvicorn[standard]",
     "httpx",            # used by our own model client; always with a timeout
     "pydantic",
+    "meteorjson[orjson]>=3.13.0",
 ]
 
 [dependency-groups]
@@ -23,3 +24,6 @@ python_files = ["test_*.py"]
 
 [tool.ruff]
 line-length = 110
+
+[tool.uv]
+exclude-dependencies = ["orjson"]
