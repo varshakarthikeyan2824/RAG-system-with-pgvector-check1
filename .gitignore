@@ -38,3 +38,8 @@ response.json
 !*.env.example
 .env
 scan-*.txt
+
+# Local Gitleaks scanner files
+/langgraph_lab/gitleaks
+/langgraph_lab/gitleaks.tgz
+/-

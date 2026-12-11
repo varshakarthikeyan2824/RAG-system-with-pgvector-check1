@@ -8,10 +8,10 @@ from pydantic import BaseModel, Field
 
 from src.ask import generate_answer
 from src.config import get_settings
-from src.session import get_session_user
+from src.session import SessionUser, get_session_user
 
 # Stores the authenticated user for the current MCP request.
-current_user: ContextVar[object | None] = ContextVar(
+current_user: ContextVar[SessionUser | None] = ContextVar(
     "current_user",
     default=None,
 )
@@ -205,6 +205,9 @@ async def create_service_ticket(
                 location,
             ),
         ).fetchone()
+
+    if ticket is None:
+        raise RuntimeError("Ticket creation did not return a database result.")
 
     return f"Ticket created successfully. Ticket ID: {ticket[0]}. Status: {ticket[1]}."
 
