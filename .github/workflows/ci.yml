@@ -135,11 +135,12 @@ jobs:
 
       - name: pip-audit (locked dependencies)
         run: |
-          uv export --frozen --no-dev --no-hashes --no-emit-project > /tmp/requirements-app.txt
-          uvx pip-audit==2.10.1 -r /tmp/requirements-app.txt --no-deps --disable-pip
+          uv sync --frozen
+          uv run --frozen --with pip-audit==2.10.1 pip-audit --local
+
           cd langgraph_lab
-          uv export --frozen --no-dev --no-hashes --no-emit-project > /tmp/requirements-agent.txt
-          uvx pip-audit==2.10.1 -r /tmp/requirements-agent.txt --no-deps --disable-pip
+          uv sync --frozen
+          uv run --frozen --with pip-audit==2.10.1 pip-audit --local
 
       - name: gitleaks (secrets in the whole history)
         run: |
