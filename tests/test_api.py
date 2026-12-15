@@ -291,3 +291,75 @@ def test_knowledge_ask_uses_authenticated_user(monkeypatch):
     assert response.status_code == 200
     assert seen["tenant_id"] == "water_company_A"
     assert seen["user_role"] == "engineer"
+
+
+def test_entra_login_starts_authentication(monkeypatch):
+    flow = {
+        "auth_uri": "https://login.microsoftonline.com/test/authorize",
+        "state": "test-state",
+    }
+    saved = {}
+
+    monkeypatch.setattr(main, "start_auth_code_flow", lambda: flow)
+    monkeypatch.setattr(main, "save_auth_flow", lambda value: saved.update(value))
+
+    response = client.get("/auth/login", follow_redirects=False)
+
+    assert response.status_code == 302
+    assert response.headers["location"] == flow["auth_uri"]
+    assert saved == flow
+    assert response.headers["cache-control"] == "no-store"
+
+
+def test_entra_callback_rejects_missing_state():
+    response = client.get("/auth/callback")
+
+    assert response.status_code == 400
+    assert response.json()["error"]["message"] == "Missing authentication state"
+
+
+def test_entra_callback_rejects_invalid_flow(monkeypatch):
+    monkeypatch.setattr(main, "consume_auth_flow", lambda state: None)
+
+    response = client.get("/auth/callback?state=unknown-state")
+
+    assert response.status_code == 400
+    assert "invalid or expired" in response.json()["error"]["message"]
+
+
+def test_entra_callback_creates_application_session(monkeypatch):
+    class FakeMsalClient:
+        def acquire_token_by_auth_code_flow(self, flow, auth_response):
+            assert flow == {"state": "test-state"}
+            assert auth_response["code"] == "test-code"
+            return {"access_token": "fake-access-token"}
+
+    monkeypatch.setattr(
+        main, "consume_auth_flow", lambda state: {"state": "test-state"}
+    )
+    monkeypatch.setattr(main, "get_msal_client", lambda: FakeMsalClient())
+    monkeypatch.setattr(
+        main,
+        "validate_access_token",
+        lambda token: {"tid": "test-tenant", "oid": "test-object"},
+    )
+    monkeypatch.setattr(
+        main,
+        "get_user_by_entra_identity",
+        lambda tenant_id, object_id: {"user_id": "u_cust"},
+    )
+    monkeypatch.setattr(main, "create_session", lambda user_id: "test-session-token")
+
+    test_client = TestClient(main.app, base_url="https://testserver")
+    response = test_client.get(
+        "/auth/callback?state=test-state&code=test-code",
+        follow_redirects=False,
+    )
+
+    assert response.status_code == 303
+    assert response.headers["location"] == "/knowledge"
+    assert response.cookies.get("auth_session") == "test-session-token"
+    assert "httponly" in response.headers["set-cookie"].lower()
+    assert "samesite=lax" in response.headers["set-cookie"].lower()
+    assert "max-age=43200" in response.headers["set-cookie"].lower()
+    assert response.headers["cache-control"] == "no-store"

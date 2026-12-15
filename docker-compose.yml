@@ -36,6 +36,7 @@ services:
       - ./schema.sql:/docker-entrypoint-initdb.d/10_schema.sql:ro
       - ./documents.sql:/docker-entrypoint-initdb.d/20_documents.sql:ro
       - ./migrations/001_authentication.sql:/docker-entrypoint-initdb.d/30_authentication.sql:ro
+      - ./migrations/002_entra_sso.sql:/docker-entrypoint-initdb.d/40_entra_sso.sql:ro
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
       interval: 10s
