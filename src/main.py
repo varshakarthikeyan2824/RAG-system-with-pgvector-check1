@@ -193,8 +193,8 @@ app.add_middleware(
 
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=settings.cors_origins,  # empty by default: no cross-origin access
-    allow_credentials=False,  # set True only for a trusted separate front end
+    allow_origins=settings.cors_origins,
+    allow_credentials=False,
     allow_methods=["GET", "POST"],
     allow_headers=["Content-Type", "X-CSRF-Token"],
 )
@@ -244,8 +244,10 @@ def health():
 
 @app.get("/health/ready")
 def health_ready():
-    """Ready: the database answers. Returns 503 otherwise so a proxy
-    stops sending traffic."""
+    """Ready: the database answers.
+
+    Returns 503 otherwise so a proxy stops sending traffic.
+    """
     try:
         with psycopg.connect(settings.database_url, connect_timeout=3) as conn:
             conn.execute("SELECT 1")
@@ -454,7 +456,9 @@ def knowledge_page(request: Request):
 
 
 @app.post(
-    "/knowledge/ask", response_class=HTMLResponse, dependencies=[Depends(ask_limiter)]
+    "/knowledge/ask",
+    response_class=HTMLResponse,
+    dependencies=[Depends(ask_limiter)],
 )
 def knowledge_ask(
     request: Request,

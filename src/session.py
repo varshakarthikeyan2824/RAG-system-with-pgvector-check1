@@ -1,7 +1,7 @@
 import hashlib
 import secrets
-from collections import namedtuple
 from datetime import datetime, timedelta, timezone
+from typing import NamedTuple
 
 import psycopg
 
@@ -12,10 +12,13 @@ DATABASE_URL = get_settings().database_url
 
 SESSION_DURATION_HOURS = 12
 
-SessionUser = namedtuple(
-    "SessionUser",
-    ["user_id", "tenant_id", "role"],
-)
+
+class SessionUser(NamedTuple):
+    user_id: str
+    tenant_id: str
+    role: str
+
+
 # Used to reduce timing differences for unknown users.
 DUMMY_PASSWORD_HASH = password_hash.hash(secrets.token_urlsafe(32))
 
@@ -45,7 +48,7 @@ def create_session(user_id: str) -> str:
     return token
 
 
-def get_session_user(token: str):
+def get_session_user(token: str) -> SessionUser | None:
     """Return the authenticated user for an active session, or None."""
     if not token:
         return None

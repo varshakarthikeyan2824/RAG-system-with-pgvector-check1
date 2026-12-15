@@ -16,8 +16,10 @@ def get_request_id(request: Request):
 
 async def validation_exception_handler(
     request: Request,
-    exc: RequestValidationError,
+    exc: Exception,
 ):
+    assert isinstance(exc, RequestValidationError)
+
     return JSONResponse(
         status_code=422,
         content={
@@ -32,8 +34,10 @@ async def validation_exception_handler(
 
 async def http_exception_handler(
     request: Request,
-    exc: StarletteHTTPException,
+    exc: Exception,
 ):
+    assert isinstance(exc, StarletteHTTPException)
+
     return JSONResponse(
         status_code=exc.status_code,
         headers=getattr(exc, "headers", None),

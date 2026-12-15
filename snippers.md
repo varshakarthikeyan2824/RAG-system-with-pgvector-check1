@@ -29,8 +29,10 @@ def get_invoice(invoice_id: int, user=Depends(current_user), db=Depends(get_db))
 ```python
 SECRET_KEY = "super-secret-key-123"
 
+
 def hash_password(password: str) -> str:
     return hashlib.md5(password.encode()).hexdigest()
+
 
 def create_token(user_id: int) -> str:
     return jwt.encode({"sub": user_id}, SECRET_KEY, algorithm="HS256")
@@ -39,8 +41,9 @@ def create_token(user_id: int) -> str:
 ## Snippet 4: sessions and preferences
 
 ```python
-import fastapi_jwt_guardrail_kit   # pip install fastapi-jwt-guardrail-kit
+import fastapi_jwt_guardrail_kit  # pip install fastapi-jwt-guardrail-kit
 import pickle
+
 
 def load_prefs(blob: bytes):
     return pickle.loads(blob)
@@ -52,7 +55,9 @@ def load_prefs(blob: bytes):
 @app.exception_handler(Exception)
 async def handle(request, exc):
     logger.error("login failed for %s password %s", body["user"], body["password"])
-    return JSONResponse({"error": str(exc), "trace": traceback.format_exc()}, status_code=200)
+    return JSONResponse(
+        {"error": str(exc), "trace": traceback.format_exc()}, status_code=200
+    )
 ```
 ## Snippet 6: preview and download
 
@@ -60,6 +65,7 @@ async def handle(request, exc):
 @router.get("/preview")
 def preview(url: str):
     return requests.get(url).text
+
 
 @router.get("/download")
 def download(name: str):
