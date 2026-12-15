@@ -6,21 +6,28 @@ from pathlib import Path
 from typing import Annotated
 
 import psycopg
-from fastapi import Depends, FastAPI, Form, HTTPException, Request, Response
+from fastapi import Depends, FastAPI, Form, HTTPException, Request, Response, status
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import HTMLResponse
+from fastapi.responses import HTMLResponse, RedirectResponse
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 from jinja2 import select_autoescape
 from pydantic import BaseModel, Field, field_validator
+from starlette.datastructures import MutableHeaders
 from starlette.exceptions import HTTPException as StarletteHTTPException
 from starlette.middleware.sessions import SessionMiddleware
 from starlette.responses import JSONResponse
 
 from src.ask import generate_answer_with_citations
-from src.auth import require_service_key
+from src.auth import get_user_by_entra_identity, require_service_key
 from src.config import get_settings
+from src.entra import (
+    consume_auth_flow,
+    get_msal_client,
+    save_auth_flow,
+    start_auth_code_flow,
+)
 from src.errors import (
     general_exception_handler,
     http_exception_handler,
@@ -35,7 +42,7 @@ from src.session import (
     get_session_user,
     revoke_session,
 )
-from starlette.datastructures import MutableHeaders
+from src.token_validation import validate_access_token
 
 setup_logging()
 
@@ -64,6 +71,7 @@ if not is_development:
     SECURITY_HEADERS["Strict-Transport-Security"] = (
         "max-age=31536000; includeSubDomains"
     )
+
 
 class SecurityHeadersMiddleware:
     """Adds a request ID and security headers to every HTTP response."""
@@ -97,6 +105,8 @@ class SecurityHeadersMiddleware:
 
 
 MAX_BODY_BYTES = 64 * 1024  # 64 KB
+
+
 class BodySizeLimitMiddleware:
     """Refuse oversized request bodies before the app reads them."""
 
@@ -137,12 +147,15 @@ class BodySizeLimitMiddleware:
 
         await self.app(scope, receive, send)
 
+
 @asynccontextmanager
 async def lifespan(_app: FastAPI):
     logging.getLogger(__name__).info("startup complete")
     yield
-    # SIGTERM lands here after uvicorn stops accepting new requests and drains running ones.
-    # Connections are opened per request and closed by their `with` blocks, so nothing else to close.
+    # SIGTERM lands here after uvicorn stops accepting new requests
+    # and drains running ones.
+    # Connections are opened per request and closed by their `with`
+    # blocks, so nothing else to close.
     logging.getLogger(__name__).info("shutting down cleanly")
 
 
@@ -180,8 +193,8 @@ app.add_middleware(
 
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=settings.cors_origins,   # empty by default: no cross-origin access
-    allow_credentials=False,               # set True only for a trusted separate front end
+    allow_origins=settings.cors_origins,  # empty by default: no cross-origin access
+    allow_credentials=False,  # set True only for a trusted separate front end
     allow_methods=["GET", "POST"],
     allow_headers=["Content-Type", "X-CSRF-Token"],
 )
@@ -203,6 +216,7 @@ app.add_exception_handler(
 
 app.add_middleware(BodySizeLimitMiddleware)
 app.add_middleware(SecurityHeadersMiddleware)
+
 
 class AskRequest(BaseModel):
     question: str = Field(max_length=2000)
@@ -230,13 +244,107 @@ def health():
 
 @app.get("/health/ready")
 def health_ready():
-    """Ready: the database answers. Returns 503 otherwise so a proxy stops sending traffic."""
+    """Ready: the database answers. Returns 503 otherwise so a proxy
+    stops sending traffic."""
     try:
         with psycopg.connect(settings.database_url, connect_timeout=3) as conn:
             conn.execute("SELECT 1")
     except psycopg.Error:
         return JSONResponse(status_code=503, content={"status": "database unavailable"})
     return {"status": "ready"}
+
+
+@app.get("/auth/login", dependencies=[Depends(login_limiter)])
+def entra_login():
+    """Start the Microsoft Entra authorization-code flow."""
+    try:
+        flow = start_auth_code_flow()
+    except RuntimeError as exc:
+        logger.error("Microsoft sign-in is not configured: %s", exc)
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="Microsoft sign-in is not available",
+        ) from exc
+
+    auth_url = flow.get("auth_uri")
+    if not auth_url:
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="Unable to start Microsoft sign-in",
+        )
+
+    save_auth_flow(flow)
+    response = RedirectResponse(
+        url=auth_url,
+        status_code=status.HTTP_302_FOUND,
+    )
+    response.headers["Cache-Control"] = "no-store"
+    return response
+
+
+@app.get("/auth/callback")
+def entra_callback(request: Request):
+    """Complete Microsoft sign-in and create the application's session."""
+    state = request.query_params.get("state")
+
+    if not state:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Missing authentication state",
+        )
+
+    flow = consume_auth_flow(state)
+    if not flow:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Authentication flow is invalid or expired",
+        )
+
+    try:
+        token_result = get_msal_client().acquire_token_by_auth_code_flow(
+            flow,
+            dict(request.query_params),
+        )
+    except (ValueError, RuntimeError) as exc:
+        logger.warning("Microsoft authentication response could not be validated")
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Microsoft authentication response is invalid",
+        ) from exc
+
+    access_token = token_result.get("access_token")
+    if not access_token:
+        logger.warning("Microsoft sign-in did not return an access token")
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Microsoft sign-in was unsuccessful",
+        )
+
+    claims = validate_access_token(access_token)
+
+    user = get_user_by_entra_identity(
+        claims["tid"],
+        claims["oid"],
+    )
+
+    session_token = create_session(user["user_id"])
+
+    response = RedirectResponse(
+        url="/knowledge",
+        status_code=status.HTTP_303_SEE_OTHER,
+    )
+    response.set_cookie(
+        key="auth_session",
+        value=session_token,
+        httponly=True,
+        secure=not is_development,
+        samesite="lax",
+        max_age=12 * 60 * 60,
+        path="/",
+    )
+    response.headers["Cache-Control"] = "no-store"
+
+    return response
 
 
 @app.post("/login", dependencies=[Depends(login_limiter)])
@@ -345,7 +453,9 @@ def knowledge_page(request: Request):
     )
 
 
-@app.post("/knowledge/ask", response_class=HTMLResponse, dependencies=[Depends(ask_limiter)])
+@app.post(
+    "/knowledge/ask", response_class=HTMLResponse, dependencies=[Depends(ask_limiter)]
+)
 def knowledge_ask(
     request: Request,
     question: str = Form(...),
