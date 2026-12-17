@@ -369,7 +369,7 @@ def login(
     user = authenticate_user(body.user_id, body.password)
 
     if user is None:
-        logger.warning("Failed login attempt for user_id=%s", body.user_id)
+        logger.warning("Failed login attempt")
         raise HTTPException(
             status_code=401,
             detail="Invalid user ID or password",
