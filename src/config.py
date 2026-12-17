@@ -23,6 +23,22 @@ class Settings(BaseSettings):
     entra_api_audience: str | None = None
     entra_api_scope: str | None = None
 
+    # Snowflake read-only service identity
+    snowflake_account: str | None = None
+    snowflake_user: str | None = None
+    snowflake_role: str | None = None
+    snowflake_warehouse: str | None = None
+    snowflake_database: str | None = None
+    snowflake_schema: str | None = None
+    snowflake_private_key_file: str | None = None
+    snowflake_private_key_passphrase: SecretStr | None = None
+
+    # Databricks OAuth M2M service identity
+    databricks_host: str | None = None
+    databricks_client_id: str | None = None
+    databricks_client_secret: SecretStr | None = None
+    databricks_http_path: str | None = None
+
     @property
     def entra_authority(self) -> str | None:
         if not self.entra_tenant_id:
