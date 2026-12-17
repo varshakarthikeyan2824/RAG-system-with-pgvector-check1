@@ -1,4 +1,6 @@
 import asyncio
+import json
+import logging
 from types import SimpleNamespace
 
 import pytest
@@ -8,6 +10,7 @@ from starlette.responses import JSONResponse
 from starlette.routing import Route
 
 import src.mcp_server as mcp_server
+from src.logging_config import JSONFormatter
 from src.session import SessionUser
 
 
@@ -333,3 +336,376 @@ def test_ticket_creation_validates_inputs(description, category, location, error
             )
     finally:
         mcp_server.current_user.reset(token)
+
+
+def test_operational_query_requires_authenticated_user():
+    token = mcp_server.current_user.set(None)
+
+    try:
+        with pytest.raises(PermissionError, match="Authentication required"):
+            asyncio.run(mcp_server.query_operational_data(data_type="outages"))
+    finally:
+        mcp_server.current_user.reset(token)
+
+
+def test_customer_can_query_operational_outages(monkeypatch):
+    user = SessionUser("u_cust", "water_company_A", "customer")
+    calls = []
+
+    def fake_fetch(user, data_type, area_id, limit, source="snowflake"):
+        calls.append((user, data_type, area_id, limit))
+        return [{"id": 1, "status": "active"}]
+
+    monkeypatch.setattr(
+        mcp_server,
+        "fetch_operational_data",
+        fake_fetch,
+        raising=False,
+    )
+
+    token = mcp_server.current_user.set(user)
+
+    try:
+        result = asyncio.run(mcp_server.query_operational_data(data_type="outages"))
+    finally:
+        mcp_server.current_user.reset(token)
+
+    assert result == [{"id": 1, "status": "active"}]
+    assert calls == [(user, "outages", None, 20)]
+
+
+def test_customer_cannot_query_crew_data():
+    token = mcp_server.current_user.set(
+        SessionUser("u_cust", "water_company_A", "customer")
+    )
+
+    try:
+        with pytest.raises(PermissionError, match="crew"):
+            asyncio.run(mcp_server.query_operational_data(data_type="crews"))
+    finally:
+        mcp_server.current_user.reset(token)
+
+
+def test_engineer_can_query_crew_data(monkeypatch):
+    user = SessionUser("u_eng", "water_company_A", "engineer")
+    calls = []
+
+    def fake_fetch(user, data_type, area_id, limit, source="snowflake"):
+        calls.append((user, data_type, area_id, limit))
+        return []
+
+    monkeypatch.setattr(
+        mcp_server,
+        "fetch_operational_data",
+        fake_fetch,
+        raising=False,
+    )
+
+    token = mcp_server.current_user.set(user)
+
+    try:
+        asyncio.run(mcp_server.query_operational_data(data_type="crews"))
+    finally:
+        mcp_server.current_user.reset(token)
+
+    assert calls == [(user, "crews", None, 20)]
+
+
+def test_admin_can_query_tenant_operational_data(monkeypatch):
+    user = SessionUser("u_admin", "water_company_A", "admin")
+    calls = []
+
+    def fake_fetch(user, data_type, area_id, limit, source="snowflake"):
+        calls.append((user, data_type, area_id, limit))
+        return []
+
+    monkeypatch.setattr(
+        mcp_server,
+        "fetch_operational_data",
+        fake_fetch,
+        raising=False,
+    )
+
+    token = mcp_server.current_user.set(user)
+
+    try:
+        asyncio.run(mcp_server.query_operational_data(data_type="outages"))
+    finally:
+        mcp_server.current_user.reset(token)
+
+    assert calls == [(user, "outages", None, 20)]
+
+
+class FakeAssignmentCursor:
+    def __init__(self, assigned_rows):
+        self.assigned_rows = assigned_rows
+        self.executed_queries = []
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *args):
+        pass
+
+    def execute(self, query, params=None):
+        self.executed_queries.append(query)
+
+    def fetchall(self):
+        return self.assigned_rows
+
+
+class FakeAssignmentConnection:
+    def __init__(self, assigned_rows):
+        self.fake_cursor = FakeAssignmentCursor(assigned_rows)
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *args):
+        pass
+
+    def cursor(self):
+        return self.fake_cursor
+
+
+def test_customer_cannot_query_unassigned_area(monkeypatch):
+    user = SessionUser("u_cust", "water_company_A", "customer")
+    connection = FakeAssignmentConnection([(1,), (2,), (3,)])
+
+    monkeypatch.setattr(
+        mcp_server,
+        "get_settings",
+        lambda: SimpleNamespace(database_url="test://database"),
+    )
+    monkeypatch.setattr(
+        mcp_server.psycopg,
+        "connect",
+        lambda _: connection,
+    )
+
+    with pytest.raises(PermissionError, match="access to this area"):
+        mcp_server.fetch_operational_data(
+            user=user,
+            data_type="outages",
+            area_id=41,
+            limit=20,
+        )
+
+    assert len(connection.fake_cursor.executed_queries) == 2
+
+
+def test_user_without_assigned_areas_is_rejected(monkeypatch):
+    user = SessionUser("u_cust", "water_company_A", "customer")
+    connection = FakeAssignmentConnection([])
+
+    monkeypatch.setattr(
+        mcp_server,
+        "get_settings",
+        lambda: SimpleNamespace(database_url="test://database"),
+    )
+    monkeypatch.setattr(
+        mcp_server.psycopg,
+        "connect",
+        lambda _: connection,
+    )
+
+    with pytest.raises(PermissionError, match="You do not have any assigned areas."):
+        mcp_server.fetch_operational_data(
+            user=user,
+            data_type="outages",
+            area_id=None,
+            limit=20,
+        )
+
+    assert len(connection.fake_cursor.executed_queries) == 2
+
+
+def test_operational_query_rejects_invalid_area_id():
+    token = mcp_server.current_user.set(
+        SessionUser("u_cust", "water_company_A", "customer")
+    )
+
+    try:
+        with pytest.raises(ValueError, match="positive integer"):
+            asyncio.run(
+                mcp_server.query_operational_data(
+                    data_type="outages",
+                    area_id=0,
+                )
+            )
+    finally:
+        mcp_server.current_user.reset(token)
+
+
+def test_operational_query_rejects_limit_above_maximum():
+    token = mcp_server.current_user.set(
+        SessionUser("u_cust", "water_company_A", "customer")
+    )
+
+    try:
+        with pytest.raises(ValueError, match="between 1 and 50"):
+            asyncio.run(
+                mcp_server.query_operational_data(
+                    data_type="outages",
+                    limit=51,
+                )
+            )
+    finally:
+        mcp_server.current_user.reset(token)
+
+
+def test_operational_cache_key_is_scoped_to_user_and_assignments():
+    user1 = SessionUser("u_cust", "water_company_A", "customer")
+    user2 = SessionUser("u_other", "water_company_A", "customer")
+
+    key1 = mcp_server._operational_cache_key(user1, "outages", None, 20, {1, 2, 3})
+    key2 = mcp_server._operational_cache_key(user2, "outages", None, 20, {1, 2, 3})
+    key3 = mcp_server._operational_cache_key(user1, "outages", None, 20, {1, 2})
+
+    assert key1 != key2
+    assert key1 != key3
+
+
+def test_operational_cache_returns_stored_data():
+    mcp_server._operational_cache.clear()
+
+    user = SessionUser("u_cust", "water_company_A", "customer")
+    key = mcp_server._operational_cache_key(user, "outages", None, 20, {1, 2})
+    rows = [{"id": 1, "area_id": 1}]
+
+    mcp_server._cache_operational_data(key, rows)
+
+    cached_rows = mcp_server._get_cached_operational_data(key)
+
+    assert cached_rows == rows
+    assert cached_rows is not rows
+    assert cached_rows[0] is not rows[0]
+
+    mcp_server._operational_cache.clear()
+
+
+def test_operational_cache_rejects_expired_data(monkeypatch):
+    mcp_server._operational_cache.clear()
+
+    user = SessionUser("u_cust", "water_company_A", "customer")
+    key = mcp_server._operational_cache_key(user, "outages", None, 20, {1, 2})
+
+    monkeypatch.setattr(mcp_server, "monotonic", lambda: 100)
+    mcp_server._cache_operational_data(key, [{"id": 1}])
+
+    monkeypatch.setattr(mcp_server, "monotonic", lambda: 161)
+
+    assert mcp_server._get_cached_operational_data(key) is None
+
+    mcp_server._operational_cache.clear()
+
+
+def test_cached_data_does_not_bypass_updated_area_permissions(monkeypatch):
+    user = SessionUser("u_cust", "water_company_A", "customer")
+
+    # The user previously had access to areas 1, 2 and 3.
+    old_key = mcp_server._operational_cache_key(
+        user,
+        "outages",
+        3,
+        20,
+        {1, 2, 3},
+    )
+
+    mcp_server._operational_cache.clear()
+    mcp_server._cache_operational_data(
+        old_key,
+        [{"id": 10, "area_id": 3}],
+    )
+
+    # The latest database assignments no longer include area 3.
+    connection = FakeAssignmentConnection([(1,), (2,)])
+
+    monkeypatch.setattr(
+        mcp_server,
+        "get_settings",
+        lambda: SimpleNamespace(database_url="test://database"),
+    )
+    monkeypatch.setattr(
+        mcp_server.psycopg,
+        "connect",
+        lambda _: connection,
+    )
+
+    with pytest.raises(PermissionError, match="access to this area"):
+        mcp_server.fetch_operational_data(
+            user=user,
+            data_type="outages",
+            area_id=3,
+            limit=20,
+        )
+
+    # Only timeout setup and assignment lookup should execute.
+    assert len(connection.fake_cursor.executed_queries) == 2
+
+    mcp_server._operational_cache.clear()
+
+
+def test_operational_query_audit_log_records_metadata(caplog):
+    user = SessionUser("u_cust", "water_company_A", "customer")
+
+    with caplog.at_level(logging.INFO, logger=mcp_server.logger.name):
+        mcp_server._log_operational_query(
+            user=user,
+            data_type="outages",
+            area_id=10,
+            limit=20,
+            outcome="success",
+            row_count=5,
+        )
+
+    records = [
+        record for record in caplog.records if record.message == "operational_query"
+    ]
+
+    assert len(records) == 1
+
+    record = records[0]
+    assert record.user_id == "u_cust"
+    assert record.tenant_id == "water_company_A"
+    assert record.role == "customer"
+    assert record.data_type == "outages"
+    assert record.area_id == 10
+    assert record.limit == 20
+    assert record.outcome == "success"
+    assert record.row_count == 5
+
+
+def test_json_formatter_includes_only_approved_audit_fields():
+    record = logging.LogRecord(
+        name="src.mcp_server",
+        level=logging.INFO,
+        pathname=__file__,
+        lineno=1,
+        msg="operational_query",
+        args=(),
+        exc_info=None,
+    )
+
+    record.user_id = "u_cust"
+    record.tenant_id = "water_company_A"
+    record.role = "customer"
+    record.data_type = "outages"
+    record.area_id = None
+    record.limit = 20
+    record.outcome = "success"
+    record.row_count = 5
+
+    # This field must not appear in the formatted output.
+    record.secret_token = "sensitive-token"
+
+    formatted = JSONFormatter().format(record)
+    log_data = json.loads(formatted)
+
+    assert log_data["user_id"] == "u_cust"
+    assert log_data["data_type"] == "outages"
+    assert log_data["area_id"] is None
+    assert log_data["outcome"] == "success"
+
+    assert "secret_token" not in log_data
+    assert "sensitive-token" not in formatted
