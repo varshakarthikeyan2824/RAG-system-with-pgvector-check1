@@ -10,8 +10,7 @@ request_id_var = ContextVar("request_id", default=None)
 
 class JSONFormatter(logging.Formatter):
     AUDIT_FIELDS = (
-        "user_id",
-        "tenant_id",
+        "event",
         "role",
         "data_type",
         "source",

@@ -94,11 +94,23 @@ class SecurityHeadersMiddleware:
                 headers["X-Request-ID"] = request_id
                 for name, value in SECURITY_HEADERS.items():
                     headers[name] = value
-                logger.info("Request completed: %s", message["status"])
+                logger.info(
+                    "http_request_completed",
+                    extra={
+                        "event": "http_request_completed",
+                        "outcome": str(message["status"]),
+                    },
+                )
             await send(message)
 
         try:
-            logger.info("Request started: %s %s", scope["method"], scope["path"])
+            logger.info(
+                "http_request_started",
+                extra={
+                    "event": "http_request_started",
+                    "outcome": "started",
+                },
+            )
             await self.app(scope, receive, send_with_headers)
         finally:
             request_id_var.reset(token)
