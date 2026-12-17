@@ -1,6 +1,7 @@
 from groq import Groq
 
 from src.config import get_settings
+from src.pii_guard import redact_pii
 from src.retrieval import search_documents
 
 DONT_KNOW = "I don't know based on available documents."
@@ -11,8 +12,10 @@ MAX_DISTANCE = 0.40
 
 
 def generate_answer_with_citations(question, tenant_id, user_role):
+    safe_question = redact_pii(question)
+
     documents = search_documents(
-        question=question,
+        question=safe_question,
         tenant_id=tenant_id,
         user_role=user_role,
         limit=5,
@@ -36,12 +39,15 @@ def generate_answer_with_citations(question, tenant_id, user_role):
     for document in documents:
         document_id, content, source, distance = document
 
-        context += f"\nSource: {source}\nContent: {content}\n"
+        safe_content = redact_pii(content)
+        safe_source = redact_pii(source)
+
+        context += f"\nSource: {safe_source}\nContent: {safe_content}\n"
 
         citations.append(
             {
-                "source": source,
-                "content": content,
+                "source": safe_source,
+                "content": safe_content,
             }
         )
 
@@ -66,13 +72,15 @@ def generate_answer_with_citations(question, tenant_id, user_role):
             },
             {
                 "role": "user",
-                "content": (f"Question: {question}\n\nRetrieved documents:\n{context}"),
+                "content": (
+                    f"Question: {safe_question}\n\nRetrieved documents:\n{context}"
+                ),
             },
         ],
         temperature=0,
     )
 
-    answer = response.choices[0].message.content.strip()
+    answer = redact_pii(response.choices[0].message.content.strip())
 
     return {
         "answer": answer,

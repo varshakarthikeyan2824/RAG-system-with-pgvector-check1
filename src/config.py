@@ -14,6 +14,7 @@ class Settings(BaseSettings):
     session_secret_key: SecretStr
     service_api_key: SecretStr
     ollama_embed_url: str = "http://localhost:11434/api/embed"
+    presidio_analyzer_url: str = "http://localhost:3000"
 
     # Microsoft Entra ID settings
     entra_tenant_id: str | None = None

@@ -666,8 +666,7 @@ def test_operational_query_audit_log_records_metadata(caplog):
     assert len(records) == 1
 
     record = records[0]
-    assert record.user_id == "u_cust"
-    assert record.tenant_id == "water_company_A"
+    assert record.event == "operational_query"
     assert record.role == "customer"
     assert record.data_type == "outages"
     assert record.area_id == 10
@@ -675,8 +674,15 @@ def test_operational_query_audit_log_records_metadata(caplog):
     assert record.outcome == "success"
     assert record.row_count == 5
 
+    assert not hasattr(record, "user_id")
+    assert not hasattr(record, "tenant_id")
 
-def test_json_formatter_includes_only_approved_audit_fields():
+
+def test_json_formatter_includes_only_approved_audit_fields(monkeypatch):
+    monkeypatch.setattr(
+        "src.pii_guard._presidio_matches",
+        lambda text: [],
+    )
     record = logging.LogRecord(
         name="src.mcp_server",
         level=logging.INFO,
@@ -695,6 +701,7 @@ def test_json_formatter_includes_only_approved_audit_fields():
     record.limit = 20
     record.outcome = "success"
     record.row_count = 5
+    record.event = "operational_query"
 
     # This field must not appear in the formatted output.
     record.secret_token = "sensitive-token"
@@ -702,10 +709,114 @@ def test_json_formatter_includes_only_approved_audit_fields():
     formatted = JSONFormatter().format(record)
     log_data = json.loads(formatted)
 
-    assert log_data["user_id"] == "u_cust"
+    assert log_data["event"] == "operational_query"
+    assert log_data["role"] == "customer"
     assert log_data["data_type"] == "outages"
     assert log_data["area_id"] is None
     assert log_data["outcome"] == "success"
 
+    assert "user_id" not in log_data
+    assert "tenant_id" not in log_data
     assert "secret_token" not in log_data
     assert "sensitive-token" not in formatted
+
+
+def test_json_formatter_redacts_pii_in_audit_fields(monkeypatch):
+    monkeypatch.setattr(
+        "src.pii_guard._presidio_matches",
+        lambda text: [],
+    )
+
+    record = logging.LogRecord(
+        name="src.mcp_server",
+        level=logging.INFO,
+        pathname=__file__,
+        lineno=1,
+        msg="operational_query",
+        args=(),
+        exc_info=None,
+    )
+    record.user_id = "alice@example.com"
+
+    formatted = JSONFormatter().format(record)
+    log_data = json.loads(formatted)
+
+    assert "alice@example.com" not in formatted
+    assert "user_id" not in log_data
+
+
+def test_json_formatter_redacts_email(monkeypatch):
+    from src.logging_config import JSONFormatter
+
+    monkeypatch.setattr(
+        "src.pii_guard._presidio_matches",
+        lambda text: [],
+    )
+
+    record = logging.LogRecord(
+        name="test",
+        level=logging.INFO,
+        pathname=__file__,
+        lineno=1,
+        msg="Contact alice@example.com",
+        args=(),
+        exc_info=None,
+    )
+
+    formatted = JSONFormatter().format(record)
+    log_data = json.loads(formatted)
+
+    assert "alice@example.com" not in formatted
+    assert "[EMAIL_ADDRESS]" in log_data["message"]
+
+
+def test_json_formatter_redacts_phone(monkeypatch):
+    from src.logging_config import JSONFormatter
+
+    monkeypatch.setattr(
+        "src.pii_guard._presidio_matches",
+        lambda text: [],
+    )
+
+    record = logging.LogRecord(
+        name="test",
+        level=logging.INFO,
+        pathname=__file__,
+        lineno=1,
+        msg="Call +1 415 555 0132",
+        args=(),
+        exc_info=None,
+    )
+
+    formatted = JSONFormatter().format(record)
+    log_data = json.loads(formatted)
+
+    assert "+1 415 555 0132" not in formatted
+    assert "[PHONE_NUMBER]" in log_data["message"]
+
+
+def test_json_formatter_fails_closed(monkeypatch):
+    from src.logging_config import JSONFormatter, PIIAnalysisError
+
+    def fail_analysis(text):
+        raise PIIAnalysisError("Analyzer unavailable")
+
+    monkeypatch.setattr(
+        "src.pii_guard.redact_pii",
+        fail_analysis,
+    )
+
+    record = logging.LogRecord(
+        name="test",
+        level=logging.INFO,
+        pathname=__file__,
+        lineno=1,
+        msg="Private information: alice@example.com",
+        args=(),
+        exc_info=None,
+    )
+
+    formatted = JSONFormatter().format(record)
+
+    assert "alice@example.com" not in formatted
+    assert "[LOG MESSAGE REDACTED: PII ANALYSIS UNAVAILABLE]" in formatted

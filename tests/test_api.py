@@ -1,3 +1,4 @@
+import logging
 import re
 from collections import namedtuple
 
@@ -17,6 +18,24 @@ def test_health():
     assert response.status_code == 200
     assert response.json() == {"status": "healthy"}
     assert response.headers.get("X-Request-ID")
+
+
+def test_request_logs_do_not_contain_sensitive_url_data(caplog):
+    with caplog.at_level(logging.INFO, logger=main.logger.name):
+        response = client.get("/health/alice@example.com?token=private-secret")
+
+    assert response.status_code == 404
+
+    log_messages = " ".join(
+        record.getMessage()
+        for record in caplog.records
+        if record.name == main.logger.name
+    )
+
+    assert "http_request_started" in log_messages
+    assert "http_request_completed" in log_messages
+    assert "alice@example.com" not in log_messages
+    assert "private-secret" not in log_messages
 
 
 def test_ask_success(monkeypatch):
