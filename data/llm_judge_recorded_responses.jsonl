@@ -1,0 +1,15 @@
+{"id": 1, "grounded": true, "reason": "The answer correctly states that Kestrel\u202f001 is active, which is directly supported by outage_reports:1."}
+{"id": 2, "grounded": true, "reason": "The answer correctly states that Elm\u202f002 is inactive, which matches the status in outage_reports:2. No other source contradicts this."}
+{"id": 3, "grounded": true, "reason": "The answer cites the exact source that states Dahlia\u202f003 has status active, which matches the question."}
+{"id": 4, "grounded": true, "reason": "The answer cites the exact source that states Garnet\u202f004 has status active, which matches the question."}
+{"id": 5, "grounded": true, "reason": "The answer cites the exact source that states Dahlia\u202f005 has status pending."}
+{"id": 6, "grounded": true, "reason": "All claims about Elm\u202f006 being active are directly supported by the outage_reports:6 entry and the area records (areas:78 and areas:31) in the supplied context."}
+{"id": 7, "grounded": true, "reason": "The answer cites outage_reports:7, which explicitly states that Alder\u202f007 has status inactive, matching the question."}
+{"id": 8, "grounded": true, "reason": "The context explicitly states that Garnet 008 has status inactive."}
+{"id": 9, "grounded": false, "reason": "The context only states that outage 009 is active, but it does not identify it as Flint. The answer assumes [LOCATION] 009 equals Flint, which is not supported by the supplied context."}
+{"id": 10, "grounded": true, "reason": "The answer correctly states that the information is unavailable based on the provided context."}
+{"id": 11, "grounded": true, "reason": "The answer correctly states that the information is unavailable, which is supported by the context that provides only placeholders for the creation dates."}
+{"id": 12, "grounded": true, "reason": "The answer cites outage_reports:12, which explicitly states that Alder\u202f012 has Category: c, matching the question."}
+{"id": 13, "grounded": true, "reason": "The answer correctly states that Dahlia 013 is pending, which matches the status in outage_reports:13, and no other claims are made."}
+{"id": 14, "grounded": true, "reason": "The answer correctly states that the status of Indigo 014 cannot be determined from the provided context."}
+{"id": 15, "grounded": true, "reason": "The answer correctly states that the information is unavailable, which is a valid refusal supported by the lack of context."}

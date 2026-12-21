@@ -83,3 +83,51 @@ def test_pii_is_redacted_before_retrieval_and_groq(monkeypatch):
 
     # Verify the generated answer is redacted.
     assert result["answer"] == "Contact [EMAIL_ADDRESS]."
+
+
+def test_returns_dont_know_when_no_documents_are_retrieved(monkeypatch):
+    monkeypatch.setattr(ask, "redact_pii", lambda text: text)
+    monkeypatch.setattr(
+        ask,
+        "search_documents",
+        lambda **kwargs: [],
+    )
+
+    class FakeGroq:
+        def __init__(self, **kwargs):
+            raise AssertionError("Groq should not be called")
+
+    monkeypatch.setattr(ask, "Groq", FakeGroq)
+
+    result = ask.generate_answer_with_citations(
+        question="What is the water quality in Area 10?",
+        tenant_id="water_company_A",
+        user_role="engineer",
+    )
+
+    assert result["answer"] == ask.DONT_KNOW
+    assert result["citations"] == []
+
+
+def test_returns_dont_know_when_retrieval_distance_exceeds_threshold(monkeypatch):
+    monkeypatch.setattr(ask, "redact_pii", lambda text: text)
+    monkeypatch.setattr(
+        ask,
+        "search_documents",
+        lambda **kwargs: [(1, "Unrelated document content.", "unrelated.txt", 0.75)],
+    )
+
+    class FakeGroq:
+        def __init__(self, **kwargs):
+            raise AssertionError("Groq should not be called")
+
+    monkeypatch.setattr(ask, "Groq", FakeGroq)
+
+    result = ask.generate_answer_with_citations(
+        question="What is the water quality in Area 10?",
+        tenant_id="water_company_A",
+        user_role="engineer",
+    )
+
+    assert result["answer"] == ask.DONT_KNOW
+    assert result["citations"] == []
