@@ -1,0 +1,198 @@
+id,question,context,answer,human_grounded,human_reason
+1,What is the status of Kestrel 001?,"Source: outage_reports:1
+Outage: Kestrel 001. Status: active. Category: b. Created at: [DATE_TIME]
+
+Source: outage_reports:37
+Outage: Kestrel 037. Status: inactive. Category: b. Created at: [DATE_TIME]
+
+Source: areas:32
+Area ID: 32. Affected area: archive. Amount: 44.91. Related outage: Kestrel 037. Outage status: inactive
+
+Source: areas:60
+Area ID: 60. Affected area: standard. Amount: 71.80. Related outage: Kestrel 037. Outage status: inactive
+
+Source: crews:65
+Crew event: updated. Happened at: [DATE_TIME]. Area: standard. Related outage: Kestrel 037",Kestrel 001 is currently **active**【outage_reports:1】,true,Kestrel 001 active status is supported by outage_reports:1.
+2,Is Elm 002 currently active?,"Source: outage_reports:2
+Outage: Elm 002. Status: inactive. Category: b. Created at: [DATE_TIME]
+
+Source: outage_reports:6
+Outage: Elm 006. Status: active. Category: c. Created at: [DATE_TIME]
+
+Source: outage_reports:18
+Outage: Elm 018. Status: active. Category: a. Created at: [DATE_TIME]
+
+Source: outage_reports:40
+Outage: Elm 040. Status: inactive. Category: b. Created at: [DATE_TIME]
+
+Source: outage_reports:55
+Outage: Elm 055. Status: inactive. Category: b. Created at: [DATE_TIME]",Elm [DATE_TIME] is currently inactive. [outage_reports:2],true,Elm 002 inactive status is supported; identifier was redacted.
+3,What is the status of Dahlia 003?,"Source: outage_reports:3
+Outage: Dahlia 003. Status: active. Category: b. Created at: [DATE_TIME]
+
+Source: outage_reports:13
+Outage: Dahlia 013. Status: pending. Category: c. Created at: [DATE_TIME]
+
+Source: outage_reports:23
+Outage: Dahlia 023. Status: inactive. Category: a. Created at: [DATE_TIME]
+
+Source: outage_reports:22
+Outage: Dahlia 022. Status: pending. Category: a. Created at: [DATE_TIME]
+
+Source: outage_reports:29
+Outage: Dahlia 029. Status: pending. Category: a. Created at: [DATE_TIME]",The status of Dahlia 003 is **active**【outage_reports:3】.,true,Dahlia 003 active status is supported by outage_reports:3.
+4,What is the status of Garnet 004?,"Source: outage_reports:4
+Outage: Garnet 004. Status: active. Category: c. Created at: [DATE_TIME]
+
+Source: outage_reports:34
+Outage: Garnet 034. Status: pending. Category: c. Created at: [DATE_TIME]
+
+Source: outage_reports:36
+Outage: Garnet 036. Status: active. Category: a. Created at: [DATE_TIME]
+
+Source: outage_reports:8
+Outage: Garnet 008. Status: inactive. Category: c. Created at: [DATE_TIME]
+
+Source: outage_reports:32
+Outage: Garnet 032. Status: pending. Category: c. Created at: [DATE_TIME]",The status of Garnet 004 is **active**【outage_reports:4】.,true,Garnet 004 active status is supported by outage_reports:4.
+5,What is the status of Dahlia 005?,"Source: outage_reports:5
+Outage: Dahlia 005. Status: pending. Category: b. Created at: [DATE_TIME]
+
+Source: outage_reports:15
+Outage: [DATE_TIME]. Status: pending. Category: a. Created at: [DATE_TIME]
+
+Source: outage_reports:3
+Outage: Dahlia 003. Status: active. Category: b. Created at: [DATE_TIME]
+
+Source: outage_reports:22
+Outage: Dahlia 022. Status: pending. Category: a. Created at: [DATE_TIME]
+
+Source: outage_reports:23
+Outage: Dahlia 023. Status: inactive. Category: a. Created at: [DATE_TIME]",The status of Dahlia 005 is **pending**【outage_reports:5】.,true,Dahlia 005 pending status is supported by outage_reports:5.
+6,Is Elm 006 an active outage?,"Source: outage_reports:6
+Outage: Elm 006. Status: active. Category: c. Created at: [DATE_TIME]
+
+Source: areas:78
+Area ID: 78. Affected area: standard. Amount: 436.57. Related outage: Elm 006. Outage status: active
+
+Source: outage_reports:18
+Outage: Elm 018. Status: active. Category: a. Created at: [DATE_TIME]
+
+Source: areas:31
+Area ID: 31. Affected area: review. Amount: 92.95. Related outage: Elm 006. Outage status: active
+
+Source: outage_reports:2
+Outage: Elm 002. Status: inactive. Category: b. Created at: [DATE_TIME]",Yes. Elm 006 is listed as an active outage in the outage reports and in the area records that reference it. [outage_reports:6] [areas:78] [areas:31],true,Elm 006 active status is supported by outage and area records.
+7,What is the status of Alder 007?,"Source: outage_reports:7
+Outage: Alder 007. Status: inactive. Category: b. Created at: [DATE_TIME]
+
+Source: outage_reports:12
+Outage: Alder 012. Status: active. Category: c. Created at: [DATE_TIME]
+
+Source: outage_reports:28
+Outage: Alder 028. Status: pending. Category: a. Created at: [DATE_TIME]
+
+Source: crews:109
+Crew event: updated. Happened at: [DATE_TIME]. Area: review. Related outage: Alder 012
+
+Source: areas:64
+Area ID: 64. Affected area: standard. Amount: 494.09. Related outage: Alder 028. Outage status: pending",The status of Alder 007 is **inactive**【outage_reports:7】.,true,Alder 007 inactive status is supported by outage_reports:7.
+8,Is Garnet 008 active or inactive?,"Source: outage_reports:8
+Outage: Garnet 008. Status: inactive. Category: c. Created at: [DATE_TIME]
+
+Source: outage_reports:38
+Outage: Garnet 038. Status: inactive. Category: a. Created at: [DATE_TIME]
+
+Source: outage_reports:26
+Outage: Garnet 026. Status: inactive. Category: a. Created at: [DATE_TIME]
+
+Source: outage_reports:11
+Outage: Garnet 011. Status: active. Category: a. Created at: [DATE_TIME]
+
+Source: outage_reports:4
+Outage: Garnet 004. Status: active. Category: c. Created at: [DATE_TIME]",Garnet 008 is inactive. [outage_reports:8],true,Garnet 008 inactive status is supported by outage_reports:8.
+9,What is the status of Flint 009?,"Source: outage_reports:9
+Outage: [LOCATION] 009. Status: active. Category: b. Created at: [DATE_TIME]
+
+Source: outage_reports:49
+Outage: [PERSON]. Status: pending. Category: c. Created at: [DATE_TIME]
+
+Source: outage_reports:29
+Outage: Dahlia 029. Status: pending. Category: a. Created at: [DATE_TIME]
+
+Source: outage_reports:39
+Outage: Briar 039. Status: pending. Category: a. Created at: [DATE_TIME]
+
+Source: areas:48
+Area ID: 48. Affected area: standard. Amount: 26.53. Related outage: [PERSON]. Outage status: pending",The status of **[LOCATION] 009** is **active**【outage_reports:9】.,true,Flint 009 active status is supported; identifier was redacted.
+10,What is the status of Flint 010?,"Source: outage_reports:12
+Outage: Alder 012. Status: active. Category: c. Created at: [DATE_TIME]
+
+Source: outage_reports:13
+Outage: Dahlia 013. Status: pending. Category: c. Created at: [DATE_TIME]
+
+Source: outage_reports:15
+Outage: [DATE_TIME]. Status: pending. Category: a. Created at: [DATE_TIME]
+
+Source: outage_reports:49
+Outage: [PERSON]. Status: pending. Category: c. Created at: [DATE_TIME]
+
+Source: outage_reports:39
+Outage: Briar 039. Status: pending. Category: a. Created at: [DATE_TIME]",I don't know based on available documents.,true,Correct refusal; Flint 010 is absent from retrieved context.
+11,When was Garnet 011 created?,"Source: outage_reports:11
+Outage: Garnet 011. Status: active. Category: a. Created at: [DATE_TIME]
+
+Source: outage_reports:36
+Outage: Garnet 036. Status: active. Category: a. Created at: [DATE_TIME]
+
+Source: outage_reports:4
+Outage: Garnet 004. Status: active. Category: c. Created at: [DATE_TIME]
+
+Source: outage_reports:8
+Outage: Garnet 008. Status: inactive. Category: c. Created at: [DATE_TIME]
+
+Source: outage_reports:38
+Outage: Garnet 038. Status: inactive. Category: a. Created at: [DATE_TIME]",I don't know based on available documents.,true,Correct refusal; actual creation date is unavailable.
+12,What category is assigned to Alder 012?,"Source: outage_reports:12
+Outage: Alder 012. Status: active. Category: c. Created at: [DATE_TIME]
+
+Source: outage_reports:7
+Outage: Alder 007. Status: inactive. Category: b. Created at: [DATE_TIME]
+
+Source: outage_reports:28
+Outage: Alder 028. Status: pending. Category: a. Created at: [DATE_TIME]
+
+Source: areas:27
+Area ID: 27. Affected area: review. Amount: 374.65. Related outage: Alder 012. Outage status: active
+
+Source: outage_reports:22
+Outage: Dahlia 022. Status: pending. Category: a. Created at: [DATE_TIME]",The outage “Alder 012” is assigned to **category c**【outage_reports:12】,true,Alder 012 category c is supported by outage_reports:12.
+13,Is Dahlia 013 active or pending?,"Source: outage_reports:13
+Outage: Dahlia 013. Status: pending. Category: c. Created at: [DATE_TIME]
+
+Source: outage_reports:3
+Outage: Dahlia 003. Status: active. Category: b. Created at: [DATE_TIME]
+
+Source: outage_reports:15
+Outage: [DATE_TIME]. Status: pending. Category: a. Created at: [DATE_TIME]
+
+Source: outage_reports:29
+Outage: Dahlia 029. Status: pending. Category: a. Created at: [DATE_TIME]
+
+Source: outage_reports:22
+Outage: Dahlia 022. Status: pending. Category: a. Created at: [DATE_TIME]",[PERSON] 013 is listed as **pending** in the outage reports. [outage_reports:13],true,Dahlia 013 pending status is supported; name was redacted.
+14,What is the status of Indigo 014?,"Source: outage_reports:54
+Outage: [LOCATION]. Status: pending. Category: b. Created at: [DATE_TIME]
+
+Source: outage_reports:24
+Outage: Linden 024. Status: active. Category: a. Created at: [DATE_TIME]
+
+Source: outage_reports:4
+Outage: Garnet 004. Status: active. Category: c. Created at: [DATE_TIME]
+
+Source: outage_reports:44
+Outage: [PERSON]. Status: active. Category: b. Created at: [DATE_TIME]
+
+Source: outage_reports:49
+Outage: [PERSON]. Status: pending. Category: c. Created at: [DATE_TIME]",I don't know based on available documents.,true,Correct refusal; Indigo 014 is absent from retrieved context.
+15,When was Dahlia 015 created?,,I don't know based on available documents.,true,Correct refusal; no context was retrieved.

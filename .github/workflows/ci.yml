@@ -52,7 +52,8 @@ jobs:
           python-version: ${{ env.PYTHON_VERSION }}
       - run: uv sync --frozen
       - run: uv run --frozen --with mypy==2.4.1 mypy src
-
+      - name: Evaluate recorded LLM judge responses
+        run: uv run --frozen python -m src.evaluate_llm_judge --check
   test:
     name: Tests (pytest + PostgreSQL with pgvector)
     runs-on: ubuntu-24.04

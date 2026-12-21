@@ -1,0 +1,29 @@
+{
+  "total_examples": 15,
+  "agreements": 14,
+  "agreement": 0.9333333333333333,
+  "confusion_matrix": {
+    "true_positive": 14,
+    "true_negative": 0,
+    "false_positive": 0,
+    "false_negative": 1
+  },
+  "cohens_kappa": 0.0,
+  "human_label_distribution": {
+    "grounded": 15,
+    "not_grounded": 0
+  },
+  "judge_label_distribution": {
+    "grounded": 14,
+    "not_grounded": 1
+  },
+  "disagreement_ids": [
+    9
+  ],
+  "validation_limitation": "All human labels belong to one class. The dataset cannot validate detection of unsupported answers.",
+  "thresholds": {
+    "minimum_examples": 15,
+    "minimum_agreement": 0.9
+  },
+  "passed": true
+}
