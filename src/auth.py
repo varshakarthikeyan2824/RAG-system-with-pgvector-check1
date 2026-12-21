@@ -41,3 +41,30 @@ def get_user_by_entra_identity(
         "tenant_id": user[1],
         "role": user[2],
     }
+
+
+def get_user_by_id(user_id: str):
+    """Return a registered application user by ID."""
+    settings = get_settings()
+
+    with psycopg.connect(settings.database_url) as conn:
+        user = conn.execute(
+            """
+            SELECT user_id, tenant_id, role
+            FROM users
+            WHERE user_id = %s
+            """,
+            (user_id,),
+        ).fetchone()
+
+    if not user:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Development test user is not registered",
+        )
+
+    return {
+        "user_id": user[0],
+        "tenant_id": user[1],
+        "role": user[2],
+    }

@@ -11,6 +11,7 @@ import snowflake.connector
 from databricks import sql
 from fastapi.responses import JSONResponse
 from mcp.server.fastmcp import Context, FastMCP
+from mcp.server.transport_security import TransportSecuritySettings
 from pydantic import BaseModel, Field
 
 from src.ask import generate_answer
@@ -566,6 +567,10 @@ class SessionAuthMiddleware:
 
 server = FastMCP(
     name="Water Utility Knowledge Assistant",
+    transport_security=TransportSecuritySettings(
+        enable_dns_rebinding_protection=True,
+        allowed_hosts=["mcp:8001"],
+    ),
 )
 
 
