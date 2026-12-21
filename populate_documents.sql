@@ -17,7 +17,8 @@ FROM outage_reports;
 INSERT INTO documents
 (content, source, tenant_id, allowed_roles)
 SELECT
-    'Affected area: ' || a.label ||
+    'Area ID: ' || a.id ||
+    '. Affected area: ' || a.label ||
     '. Amount: ' || a.amount ||
     '. Related outage: ' || o.name ||
     '. Outage status: ' || o.status,
