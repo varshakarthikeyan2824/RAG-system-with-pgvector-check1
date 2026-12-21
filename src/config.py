@@ -15,6 +15,7 @@ class Settings(BaseSettings):
     service_api_key: SecretStr
     ollama_embed_url: str = "http://localhost:11434/api/embed"
     presidio_analyzer_url: str = "http://localhost:3000"
+    mcp_server_url: str = "http://mcp:8001/mcp"
 
     # Microsoft Entra ID settings
     entra_tenant_id: str | None = None
@@ -47,6 +48,7 @@ class Settings(BaseSettings):
         return f"https://login.microsoftonline.com/{self.entra_tenant_id}"
 
     app_env: Literal["development", "production", "test"] = "development"
+    dev_test_user_id: str | None = None
 
     @model_validator(mode="after")
     def check_production_secrets(self):

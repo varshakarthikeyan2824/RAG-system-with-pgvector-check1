@@ -8,7 +8,6 @@ from src import main
 
 client = TestClient(main.app)
 FakeUser = namedtuple("FakeUser", ["tenant_id", "role"])
-KEY = {"x-service-key": "test-key"}
 TEST_PASSWORD = "MySecureTestPassword123!"
 
 
@@ -38,96 +37,196 @@ def test_request_logs_do_not_contain_sensitive_url_data(caplog):
     assert "private-secret" not in log_messages
 
 
-def test_ask_success(monkeypatch):
-    monkeypatch.setattr(
-        main, "lookup_user", lambda uid: FakeUser("water_company_A", "engineer")
-    )
-    monkeypatch.setattr(
-        main,
-        "generate_answer_with_citations",
-        lambda **kw: {"answer": "Two active outages.", "citations": []},
-    )
-
+def test_ask_without_bearer_is_refused():
     response = client.post(
         "/ask",
-        headers=KEY,
-        json={"question": "Which outages are active?", "user_id": "u_eng"},
-    )
-
-    assert response.status_code == 200
-    assert response.json()["answer"] == "Two active outages."
-
-
-def test_ask_without_key_is_refused():
-    response = client.post(
-        "/ask", json={"question": "Which outages are active?", "user_id": "u_eng"}
+        json={"question": "Which outages are active?"},
     )
     assert response.status_code == 401
 
 
-def test_ask_unknown_user_is_refused(monkeypatch):
-    monkeypatch.setattr(main, "lookup_user", lambda uid: None)
+def test_ask_invalid_bearer_is_refused(monkeypatch):
+    def reject(token):
+        raise main.HTTPException(status_code=401, detail="Invalid token")
+
+    monkeypatch.setattr(main, "validate_access_token", reject)
+
     response = client.post(
         "/ask",
-        headers=KEY,
-        json={"question": "Which outages are active?", "user_id": "nobody"},
+        headers={"Authorization": "Bearer invalid-token"},
+        json={"question": "Which outages are active?"},
     )
-    assert response.status_code == 403
+    assert response.status_code == 401
 
 
-def test_client_cannot_choose_its_own_role(monkeypatch):
-    seen = {}
+def test_ask_success_and_session_revocation(monkeypatch):
+    revoked = []
+
     monkeypatch.setattr(
-        main, "lookup_user", lambda uid: FakeUser("water_company_A", "customer")
+        main,
+        "validate_access_token",
+        lambda token: {"tid": "tenant-A", "oid": "entra-user-1"},
+    )
+    monkeypatch.setattr(
+        main,
+        "get_user_by_entra_identity",
+        lambda tid, oid: {
+            "user_id": "u_eng",
+            "tenant_id": "water_company_A",
+            "role": "engineer",
+        },
+    )
+    monkeypatch.setattr(main, "create_session", lambda user_id: "temporary-session")
+    monkeypatch.setattr(main, "revoke_session", lambda token: revoked.append(token))
+
+    async def fake_search(question, session_token):
+        assert question == "Which outages are active?"
+        assert session_token == "temporary-session"
+        return "Two active outages."
+
+    monkeypatch.setattr(main, "mcp_search_knowledge", fake_search)
+
+    response = client.post(
+        "/ask",
+        headers={"Authorization": "Bearer valid-token"},
+        json={"question": "Which outages are active?"},
     )
 
-    def fake(**kw):
-        seen.update(kw)
-        return {"answer": "x", "citations": []}
+    assert response.status_code == 200
+    assert response.json()["answer"] == "Two active outages."
+    assert revoked == ["temporary-session"]
 
-    monkeypatch.setattr(main, "generate_answer_with_citations", fake)
 
-    client.post(
+def test_ask_does_not_trust_caller_user_or_role(monkeypatch):
+    created_users = []
+
+    monkeypatch.setattr(
+        main,
+        "validate_access_token",
+        lambda token: {"tid": "tenant-A", "oid": "customer-oid"},
+    )
+    monkeypatch.setattr(
+        main,
+        "get_user_by_entra_identity",
+        lambda tid, oid: {
+            "user_id": "u_cust",
+            "tenant_id": "water_company_A",
+            "role": "customer",
+        },
+    )
+    monkeypatch.setattr(
+        main,
+        "create_session",
+        lambda user_id: created_users.append(user_id) or "customer-session",
+    )
+    monkeypatch.setattr(main, "revoke_session", lambda token: True)
+
+    async def fake_search(question, session_token):
+        assert session_token == "customer-session"
+        return "Customer-scoped answer."
+
+    monkeypatch.setattr(main, "mcp_search_knowledge", fake_search)
+
+    response = client.post(
         "/ask",
-        headers=KEY,
+        headers={"Authorization": "Bearer valid-token"},
         json={
             "question": "Who is on crew duty?",
-            "user_id": "u_cust",
-            "user_role": "engineer",
+            "user_id": "u_admin",
+            "user_role": "admin",
         },
-    )  # an attacker's extra field
+    )
 
-    assert seen["user_role"] == "customer"  # the server's value wins
-
-
-def test_validation_error():
-    response = client.post(
-        "/ask", headers=KEY, json={"question": "Which outages are active?"}
-    )  # user_id missing
-    assert response.status_code == 422
-    assert response.json()["error"]["code"] == "VALIDATION_ERROR"
-    assert response.json()["request_id"] == response.headers["X-Request-ID"]
+    assert response.status_code == 200
+    assert created_users == ["u_cust"]
 
 
-def test_unexpected_error(monkeypatch):
+def test_ask_two_users_get_separate_sessions(monkeypatch):
+    created_users = []
+    received_sessions = []
+
+    users = {
+        "engineer-oid": "u_eng",
+        "customer-oid": "u_cust",
+    }
+
     monkeypatch.setattr(
-        main, "lookup_user", lambda uid: FakeUser("water_company_A", "engineer")
+        main,
+        "validate_access_token",
+        lambda token: {
+            "tid": "tenant-A",
+            "oid": token,
+        },
+    )
+    monkeypatch.setattr(
+        main,
+        "get_user_by_entra_identity",
+        lambda tid, oid: {
+            "user_id": users[oid],
+            "tenant_id": "water_company_A",
+            "role": "engineer" if oid == "engineer-oid" else "customer",
+        },
     )
 
-    def boom(**kw):
-        raise RuntimeError("Sensitive internal database details")
+    def fake_create_session(user_id):
+        created_users.append(user_id)
+        return f"session-{user_id}"
 
-    monkeypatch.setattr(main, "generate_answer_with_citations", boom)
+    monkeypatch.setattr(main, "create_session", fake_create_session)
+    monkeypatch.setattr(main, "revoke_session", lambda token: True)
 
-    test_client = TestClient(main.app, raise_server_exceptions=False)
-    response = test_client.post(
-        "/ask", headers=KEY, json={"question": "Test error", "user_id": "u_eng"}
+    async def fake_search(question, session_token):
+        received_sessions.append(session_token)
+        return "Search completed."
+
+    monkeypatch.setattr(main, "mcp_search_knowledge", fake_search)
+
+    for oid in users:
+        response = client.post(
+            "/ask",
+            headers={"Authorization": f"Bearer {oid}"},
+            json={"question": "Show outage information."},
+        )
+        assert response.status_code == 200
+
+    assert created_users == ["u_eng", "u_cust"]
+    assert received_sessions == ["session-u_eng", "session-u_cust"]
+
+
+def test_ask_revokes_session_when_mcp_fails(monkeypatch):
+    revoked = []
+
+    monkeypatch.setattr(
+        main,
+        "validate_access_token",
+        lambda token: {"tid": "tenant-A", "oid": "engineer-oid"},
+    )
+    monkeypatch.setattr(
+        main,
+        "get_user_by_entra_identity",
+        lambda tid, oid: {
+            "user_id": "u_eng",
+            "tenant_id": "water_company_A",
+            "role": "engineer",
+        },
+    )
+    monkeypatch.setattr(main, "create_session", lambda user_id: "temporary-session")
+    monkeypatch.setattr(main, "revoke_session", lambda token: revoked.append(token))
+
+    async def failed_search(question, session_token):
+        raise RuntimeError("Internal MCP error")
+
+    monkeypatch.setattr(main, "mcp_search_knowledge", failed_search)
+
+    response = client.post(
+        "/ask",
+        headers={"Authorization": "Bearer valid-token"},
+        json={"question": "Test failure"},
     )
 
-    assert response.status_code == 500
-    assert response.json()["error"]["code"] == "INTERNAL_SERVER_ERROR"
-    assert "Sensitive internal database details" not in response.text
-    assert response.json()["request_id"] == response.headers["X-Request-ID"]
+    assert response.status_code == 502
+    assert "Internal MCP error" not in response.text
+    assert revoked == ["temporary-session"]
 
 
 def test_login_success(monkeypatch):
@@ -382,3 +481,78 @@ def test_entra_callback_creates_application_session(monkeypatch):
     assert "samesite=lax" in response.headers["set-cookie"].lower()
     assert "max-age=43200" in response.headers["set-cookie"].lower()
     assert response.headers["cache-control"] == "no-store"
+
+
+def test_whoami_requires_bearer_token():
+    response = client.get("/auth/whoami")
+
+    assert response.status_code == 401
+
+
+def test_whoami_rejects_invalid_token(monkeypatch):
+    def reject(token):
+        raise main.HTTPException(
+            status_code=401,
+            detail="Invalid or expired Microsoft access token",
+        )
+
+    monkeypatch.setattr(main, "validate_access_token", reject)
+
+    response = client.get(
+        "/auth/whoami",
+        headers={"Authorization": "Bearer invalid-token"},
+    )
+
+    assert response.status_code == 401
+
+
+def test_whoami_returns_verified_user_key(monkeypatch):
+    monkeypatch.setattr(
+        main,
+        "validate_access_token",
+        lambda token: {"tid": "tenant-1", "oid": "entra-user-1"},
+    )
+    monkeypatch.setattr(
+        main,
+        "get_user_by_entra_identity",
+        lambda tenant_id, object_id: {
+            "user_id": "user-123",
+            "tenant_id": "tenant-1",
+            "role": "customer",
+        },
+    )
+
+    response = client.get(
+        "/auth/whoami",
+        headers={"Authorization": "Bearer valid-token"},
+    )
+
+    assert response.status_code == 200
+    assert response.json() == {"memory_key": "user-123"}
+
+
+def test_whoami_rejects_unregistered_user(monkeypatch):
+    monkeypatch.setattr(
+        main,
+        "validate_access_token",
+        lambda token: {"tid": "tenant-1", "oid": "unknown-user"},
+    )
+
+    def reject_user(tenant_id, object_id):
+        raise main.HTTPException(
+            status_code=401,
+            detail="Microsoft account is not registered",
+        )
+
+    monkeypatch.setattr(
+        main,
+        "get_user_by_entra_identity",
+        reject_user,
+    )
+
+    response = client.get(
+        "/auth/whoami",
+        headers={"Authorization": "Bearer valid-token"},
+    )
+
+    assert response.status_code == 401

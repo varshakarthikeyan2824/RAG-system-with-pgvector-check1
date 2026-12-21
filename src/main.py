@@ -3,10 +3,18 @@ import secrets
 import uuid
 from contextlib import asynccontextmanager
 from pathlib import Path
-from typing import Annotated
 
 import psycopg
-from fastapi import Depends, FastAPI, Form, HTTPException, Request, Response, status
+from fastapi import (
+    Depends,
+    FastAPI,
+    Form,
+    Header,
+    HTTPException,
+    Request,
+    Response,
+    status,
+)
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import HTMLResponse, RedirectResponse
@@ -14,13 +22,14 @@ from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 from jinja2 import select_autoescape
 from pydantic import BaseModel, Field, field_validator
+from starlette.concurrency import run_in_threadpool
 from starlette.datastructures import MutableHeaders
 from starlette.exceptions import HTTPException as StarletteHTTPException
 from starlette.middleware.sessions import SessionMiddleware
 from starlette.responses import JSONResponse
 
 from src.ask import generate_answer_with_citations
-from src.auth import get_user_by_entra_identity, require_service_key
+from src.auth import get_user_by_entra_identity, get_user_by_id
 from src.config import get_settings
 from src.entra import (
     consume_auth_flow,
@@ -34,8 +43,8 @@ from src.errors import (
     validation_exception_handler,
 )
 from src.logging_config import request_id_var, setup_logging
+from src.mcp_client import search_knowledge as mcp_search_knowledge
 from src.rate_limit import ask_limiter, login_limiter
-from src.retrieval import lookup_user
 from src.session import (
     authenticate_user,
     create_session,
@@ -49,6 +58,44 @@ setup_logging()
 logger = logging.getLogger(__name__)
 
 settings = get_settings()
+def get_development_test_user(x_service_key: str):
+    """Authenticate the configured test user in development only."""
+    if settings.app_env != "development":
+        raise HTTPException(status_code=404, detail="Not found")
+
+    expected_key = settings.service_api_key.get_secret_value()
+
+    if not secrets.compare_digest(x_service_key, expected_key):
+        raise HTTPException(status_code=401, detail="Invalid service key")
+
+    if not settings.dev_test_user_id:
+        raise HTTPException(
+            status_code=503,
+            detail="Development test user is not configured",
+        )
+
+    return get_user_by_id(settings.dev_test_user_id)
+
+def get_api_user(authorization: str, x_service_key: str):
+    """Authenticate using Entra, or the development-only test identity."""
+    scheme, _, token = authorization.partition(" ")
+
+    if scheme.lower() == "bearer" and token.strip():
+        claims = validate_access_token(token.strip())
+        return get_user_by_entra_identity(
+            claims["tid"],
+            claims["oid"],
+        )
+
+    if settings.app_env == "development":
+        return get_development_test_user(x_service_key)
+
+    raise HTTPException(
+        status_code=401,
+        detail="Authentication required",
+        headers={"WWW-Authenticate": "Bearer"},
+    )
+
 is_development = settings.app_env == "development"
 SECURITY_HEADERS = {
     "Content-Security-Policy": (
@@ -231,15 +278,13 @@ app.add_middleware(SecurityHeadersMiddleware)
 
 
 class AskRequest(BaseModel):
-    question: str = Field(max_length=2000)
-    user_id: str
+    question: str = Field(min_length=1, max_length=500)
 
     @field_validator("question")
     @classmethod
     def validate_question(cls, value):
         if not value.strip():
             raise ValueError("Question cannot be empty")
-
         return value.strip()
 
 
@@ -530,13 +575,41 @@ def knowledge_ask(
 
 
 @app.post("/ask", dependencies=[Depends(ask_limiter)])
-def ask(
+async def ask(
     body: AskRequest,
-    _: Annotated[None, Depends(require_service_key)],
+    authorization: str = Header(default=""),
+    x_service_key: str = Header(default=""),
 ):
-    user = lookup_user(body.user_id)
-    if user is None:
-        raise HTTPException(status_code=403, detail="Unknown user")
-    return generate_answer_with_citations(
-        question=body.question.strip(), tenant_id=user.tenant_id, user_role=user.role
+    user = await run_in_threadpool(
+        get_api_user, authorization, x_service_key
     )
+
+    session_token = await run_in_threadpool(
+        create_session, user["user_id"]
+    )
+
+    try:
+        answer = await mcp_search_knowledge(
+            body.question,
+            session_token,
+        )
+        return {"answer": answer}
+    except Exception as exc:
+        logger.exception("MCP knowledge search failed")
+        raise HTTPException(
+            status_code=502,
+            detail="Knowledge search is temporarily unavailable",
+        ) from exc
+    finally:
+        await run_in_threadpool(revoke_session, session_token)
+
+@app.get("/auth/whoami")
+async def whoami(
+    authorization: str = Header(default=""),
+    x_service_key: str = Header(default=""),
+):
+    user = await run_in_threadpool(
+        get_api_user, authorization, x_service_key
+    )
+
+    return {"memory_key": user["user_id"]}
