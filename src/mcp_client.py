@@ -1,5 +1,6 @@
 from mcp import ClientSession
 from mcp.client.streamable_http import streamablehttp_client
+from mcp.types import TextContent
 
 from src.config import get_settings
 
@@ -26,7 +27,7 @@ async def search_knowledge(question: str, session_token: str) -> str:
         raise RuntimeError("MCP knowledge search failed.")
 
     answer = "\n".join(
-        content.text for content in result.content if getattr(content, "text", None)
+        content.text for content in result.content if isinstance(content, TextContent)
     )
 
     if not answer:

@@ -42,6 +42,7 @@ def get_user_by_entra_identity(
         "role": user[2],
     }
 
+
 def get_user_by_id(user_id: str):
     """Return a registered application user by ID."""
     settings = get_settings()

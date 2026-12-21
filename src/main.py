@@ -58,6 +58,8 @@ setup_logging()
 logger = logging.getLogger(__name__)
 
 settings = get_settings()
+
+
 def get_development_test_user(x_service_key: str):
     """Authenticate the configured test user in development only."""
     if settings.app_env != "development":
@@ -75,6 +77,7 @@ def get_development_test_user(x_service_key: str):
         )
 
     return get_user_by_id(settings.dev_test_user_id)
+
 
 def get_api_user(authorization: str, x_service_key: str):
     """Authenticate using Entra, or the development-only test identity."""
@@ -95,6 +98,7 @@ def get_api_user(authorization: str, x_service_key: str):
         detail="Authentication required",
         headers={"WWW-Authenticate": "Bearer"},
     )
+
 
 is_development = settings.app_env == "development"
 SECURITY_HEADERS = {
@@ -580,13 +584,9 @@ async def ask(
     authorization: str = Header(default=""),
     x_service_key: str = Header(default=""),
 ):
-    user = await run_in_threadpool(
-        get_api_user, authorization, x_service_key
-    )
+    user = await run_in_threadpool(get_api_user, authorization, x_service_key)
 
-    session_token = await run_in_threadpool(
-        create_session, user["user_id"]
-    )
+    session_token = await run_in_threadpool(create_session, user["user_id"])
 
     try:
         answer = await mcp_search_knowledge(
@@ -603,13 +603,12 @@ async def ask(
     finally:
         await run_in_threadpool(revoke_session, session_token)
 
+
 @app.get("/auth/whoami")
 async def whoami(
     authorization: str = Header(default=""),
     x_service_key: str = Header(default=""),
 ):
-    user = await run_in_threadpool(
-        get_api_user, authorization, x_service_key
-    )
+    user = await run_in_threadpool(get_api_user, authorization, x_service_key)
 
     return {"memory_key": user["user_id"]}
