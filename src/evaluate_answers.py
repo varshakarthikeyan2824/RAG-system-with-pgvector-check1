@@ -6,6 +6,7 @@ from src.ask import DONT_KNOW
 
 CITATION_PATTERN = re.compile(r"(?:\[|【)([A-Za-z0-9_-]+:\d+)(?:\]|】)")
 
+
 def evaluate_groundedness(answer, citations):
     """Check whether answer citations match the retrieved sources."""
 
@@ -42,7 +43,9 @@ def evaluate_groundedness(answer, citations):
     if unsupported:
         return {
             "passed": False,
-            "reason": f"Answer cites sources that were not retrieved: {sorted(unsupported)}",
+            "reason": (
+                f"Answer cites sources that were not retrieved: {sorted(unsupported)}"
+            ),
         }
 
     return {"passed": True, "reason": "All answer citations match retrieved sources."}
@@ -51,9 +54,7 @@ def evaluate_groundedness(answer, citations):
 def evaluate_refusal(answer, documents, max_distance=0.40):
     """Check whether the answer follows the retrieval-based refusal rule."""
 
-    should_refuse = (
-        not documents or documents[0][3] > max_distance
-    )
+    should_refuse = not documents or documents[0][3] > max_distance
     did_refuse = answer.strip() == DONT_KNOW
 
     passed = should_refuse == did_refuse

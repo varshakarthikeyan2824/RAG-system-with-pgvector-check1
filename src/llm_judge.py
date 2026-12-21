@@ -7,7 +7,6 @@ from groq import Groq
 from src.ask import MODEL
 from src.config import get_settings
 
-
 JUDGE_SYSTEM_PROMPT = """
 You are an evaluator for a water utility question-answering system.
 

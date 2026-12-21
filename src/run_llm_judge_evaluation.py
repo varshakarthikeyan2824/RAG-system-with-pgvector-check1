@@ -7,7 +7,6 @@ from pathlib import Path
 
 from src.llm_judge import judge_groundedness
 
-
 INPUT_FILE = Path("data/answer_evaluation_labels.csv")
 OUTPUT_FILE = Path("data/llm_judge_recorded_responses.jsonl")
 

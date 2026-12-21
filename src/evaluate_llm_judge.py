@@ -5,7 +5,6 @@ import csv
 import json
 from pathlib import Path
 
-
 HUMAN_FILE = Path("data/answer_evaluation_labels.csv")
 JUDGE_FILE = Path("data/llm_judge_recorded_responses.jsonl")
 REPORT_FILE = Path("data/llm_judge_agreement_report.json")
@@ -15,8 +14,7 @@ MIN_AGREEMENT = 0.90
 
 
 def calculate_agreement(human_rows, judge_rows):
-    human = {int(row["id"]): row["human_grounded"] == "true"
-             for row in human_rows}
+    human = {int(row["id"]): row["human_grounded"] == "true" for row in human_rows}
     judge = {int(row["id"]): row["grounded"] for row in judge_rows}
 
     if set(human) != set(judge):
@@ -36,20 +34,11 @@ def calculate_agreement(human_rows, judge_rows):
 
     human_true = sum(human.values()) / total
     judge_true = sum(judge.values()) / total
-    expected = (
-        human_true * judge_true
-        + (1 - human_true) * (1 - judge_true)
-    )
+    expected = human_true * judge_true + (1 - human_true) * (1 - judge_true)
 
-    kappa = (
-        (observed - expected) / (1 - expected)
-        if expected != 1
-        else None
-    )
+    kappa = (observed - expected) / (1 - expected) if expected != 1 else None
 
-    disagreements = [
-        i for i in human if human[i] != judge[i]
-    ]
+    disagreements = [i for i in human if human[i] != judge[i]]
 
     return {
         "total_examples": total,
