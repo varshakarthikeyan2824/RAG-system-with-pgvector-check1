@@ -59,10 +59,20 @@ services:
     depends_on:
       db:
         condition: service_healthy
+      presidio-analyzer:
+        condition: service_healthy
     read_only: true
     tmpfs: ["/tmp"]
     stop_grace_period: 20s
     mem_limit: 512m
+
+  presidio-analyzer:
+    <<: *hardening
+    image: ghcr.io/data-privacy-stack/presidio-analyzer@sha256:aed0179ce3090d4b0374f769a6660449cf0c91660595055fe1553887e0dd73a8
+    read_only: true
+    tmpfs: ["/tmp"]
+    stop_grace_period: 20s
+    mem_limit: 1g
 
   langgraph:
     <<: *hardening

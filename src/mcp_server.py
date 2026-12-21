@@ -115,8 +115,7 @@ def _log_operational_query(
     """Log operational query metadata without logging personal data."""
 
     audit_fields = {
-        "user_id": user.user_id,
-        "tenant_id": user.tenant_id,
+        "event": "operational_query",
         "role": user.role,
         "data_type": data_type,
         "source": source,
