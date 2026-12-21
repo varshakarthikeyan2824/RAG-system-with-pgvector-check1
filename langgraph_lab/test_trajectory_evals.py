@@ -48,9 +48,7 @@ def test_out_of_scope_refusal_replay_has_no_tool_calls():
 def test_step_limit_stops_repeated_tool_calls():
     """The graph should stop when repeated tool calls exceed its recursion limit."""
 
-    model = ScriptedChat(
-        [tool_call("ticket_lookup", {"ticket_id": "T-100"})]
-    )
+    model = ScriptedChat([tool_call("ticket_lookup", {"ticket_id": "T-100"})])
 
     graph = build_graph(model)
 

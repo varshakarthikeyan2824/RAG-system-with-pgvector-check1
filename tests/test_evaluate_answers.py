@@ -49,6 +49,7 @@ def test_empty_answer_fails():
 
     assert result["passed"] is False
 
+
 def test_refusal_evaluation_passes_when_no_documents_are_retrieved():
     from src.evaluate_answers import evaluate_refusal
 

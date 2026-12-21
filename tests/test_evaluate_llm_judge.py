@@ -4,14 +4,8 @@ from src.evaluate_llm_judge import calculate_agreement
 
 
 def test_calculates_agreement():
-    human = [
-        {"id": str(i), "human_grounded": "true"}
-        for i in range(1, 16)
-    ]
-    judge = [
-        {"id": i, "grounded": i != 9}
-        for i in range(1, 16)
-    ]
+    human = [{"id": str(i), "human_grounded": "true"} for i in range(1, 16)]
+    judge = [{"id": i, "grounded": i != 9} for i in range(1, 16)]
 
     report = calculate_agreement(human, judge)
 

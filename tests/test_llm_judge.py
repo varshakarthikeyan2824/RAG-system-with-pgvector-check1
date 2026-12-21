@@ -10,18 +10,12 @@ class FakeGroqClient:
         self.content = content
         self.calls = 0
 
-        self.chat = SimpleNamespace(
-            completions=SimpleNamespace(create=self.create)
-        )
+        self.chat = SimpleNamespace(completions=SimpleNamespace(create=self.create))
 
     def create(self, **kwargs):
         self.calls += 1
         return SimpleNamespace(
-            choices=[
-                SimpleNamespace(
-                    message=SimpleNamespace(content=self.content)
-                )
-            ]
+            choices=[SimpleNamespace(message=SimpleNamespace(content=self.content))]
         )
 
 
@@ -65,9 +59,7 @@ def test_judge_rejects_invalid_json():
 
 
 def test_judge_rejects_invalid_grounded_value():
-    client = FakeGroqClient(
-        '{"grounded": "yes", "reason": "Invalid value."}'
-    )
+    client = FakeGroqClient('{"grounded": "yes", "reason": "Invalid value."}')
 
     with pytest.raises(ValueError):
         judge_groundedness("Question", "Answer", "Context", client=client)
