@@ -540,6 +540,11 @@ def knowledge_ask(
             "<p role='alert'>Please enter a question before submitting.</p>",
             status_code=400,
         )
+    if len(question.strip()) > 500:
+        return HTMLResponse(
+            "<p role='alert'>Question must be 500 characters or fewer.</p>",
+            status_code=400,
+        )
 
     auth_token = request.cookies.get("auth_session", "")
     user = get_session_user(auth_token)

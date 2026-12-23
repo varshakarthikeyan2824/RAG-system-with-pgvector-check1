@@ -556,3 +556,43 @@ def test_whoami_rejects_unregistered_user(monkeypatch):
     )
 
     assert response.status_code == 401
+
+
+def test_knowledge_ask_rejects_oversized_question(monkeypatch):
+    user = namedtuple("User", ["user_id", "tenant_id", "role"])(
+        "u_eng", "water_company_A", "engineer"
+    )
+    monkeypatch.setattr(main, "get_session_user", lambda token: user)
+
+    answer_called = False
+
+    def fake_answer(**kwargs):
+        nonlocal answer_called
+        answer_called = True
+        return {"answer": "Test answer", "citations": []}
+
+    monkeypatch.setattr(main, "generate_answer_with_citations", fake_answer)
+
+    test_client = TestClient(main.app, base_url="https://testserver")
+    test_client.cookies.set("auth_session", "valid-token")
+
+    page = test_client.get("/knowledge")
+    assert page.status_code == 200
+
+    import re
+
+    csrf_token = re.search(
+        r'name="csrf_token" value="([^"]+)"',
+        page.text,
+    ).group(1)
+
+    response = test_client.post(
+        "/knowledge/ask",
+        data={
+            "question": "A" * 501,
+            "csrf_token": csrf_token,
+        },
+    )
+
+    assert response.status_code == 400
+    assert answer_called is False
