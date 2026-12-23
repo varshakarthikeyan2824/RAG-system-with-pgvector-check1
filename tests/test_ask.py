@@ -42,7 +42,9 @@ def test_pii_is_redacted_before_retrieval_and_groq(monkeypatch):
                 choices=[
                     SimpleNamespace(
                         message=SimpleNamespace(
-                            content="Contact charlie@example.com. [reports/[EMAIL_ADDRESS]]"
+                            content=(
+                                "Contact charlie@example.com. [reports/[EMAIL_ADDRESS]]"
+                            )
                         )
                     )
                 ]
