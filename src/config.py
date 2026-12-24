@@ -16,6 +16,7 @@ class Settings(BaseSettings):
     ollama_embed_url: str = "http://localhost:11434/api/embed"
     presidio_analyzer_url: str = "http://localhost:3000"
     mcp_server_url: str = "http://mcp:8001/mcp"
+    llm_kill_switch: bool = False
 
     # Microsoft Entra ID settings
     entra_tenant_id: str | None = None

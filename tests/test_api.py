@@ -411,6 +411,55 @@ def test_knowledge_ask_uses_authenticated_user(monkeypatch):
     assert seen["user_role"] == "engineer"
 
 
+def test_knowledge_answer_escapes_untrusted_html(monkeypatch):
+    user = namedtuple("User", ["user_id", "tenant_id", "role"])(
+        "u_eng", "water_company_A", "engineer"
+    )
+
+    monkeypatch.setattr(main, "get_session_user", lambda token: user)
+
+    def fake_answer(**kwargs):
+        return {
+            "answer": "<script>alert('xss')</script>",
+            "citations": [
+                {
+                    "source": "<img src=x onerror=alert(1)>",
+                    "content": "<script>alert('citation')</script>",
+                }
+            ],
+        }
+
+    monkeypatch.setattr(
+        main,
+        "generate_answer_with_citations",
+        fake_answer,
+    )
+
+    test_client = TestClient(main.app, base_url="https://testserver")
+    test_client.cookies.set("auth_session", "valid-token")
+
+    page = test_client.get("/knowledge")
+    csrf_token = re.search(
+        r'name="csrf_token" value="([^"]+)"',
+        page.text,
+    ).group(1)
+
+    response = test_client.post(
+        "/knowledge/ask",
+        data={
+            "question": "Test question",
+            "csrf_token": csrf_token,
+        },
+        headers={"HX-Request": "true"},
+    )
+
+    assert response.status_code == 200
+    assert "&lt;script&gt;" in response.text
+    assert "&lt;img" in response.text
+    assert "<script>" not in response.text
+    assert "<img" not in response.text
+
+
 def test_entra_login_starts_authentication(monkeypatch):
     flow = {
         "auth_uri": "https://login.microsoftonline.com/test/authorize",
