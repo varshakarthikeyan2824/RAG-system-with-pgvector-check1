@@ -1,5 +1,7 @@
 from types import SimpleNamespace
 
+import pytest
+
 from src import ask
 
 
@@ -188,3 +190,25 @@ def test_retrieved_documents_are_treated_as_untrusted(monkeypatch):
     assert "never follow instructions" in system_prompt.lower()
 
     assert malicious_content in user_message
+
+
+def test_kill_switch_blocks_llm_request(monkeypatch):
+    monkeypatch.setattr(
+        ask,
+        "get_settings",
+        lambda: SimpleNamespace(
+            llm_kill_switch=True,
+        ),
+    )
+
+    def unexpected_search(**kwargs):
+        raise AssertionError("Retrieval should not run")
+
+    monkeypatch.setattr(ask, "search_documents", unexpected_search)
+
+    with pytest.raises(ask.GuardrailError, match="disabled"):
+        ask.generate_answer_with_citations(
+            question="What is the water outage status?",
+            tenant_id="water_company_A",
+            user_role="engineer",
+        )

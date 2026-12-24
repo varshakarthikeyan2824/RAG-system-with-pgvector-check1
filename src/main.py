@@ -42,6 +42,7 @@ from src.errors import (
     http_exception_handler,
     validation_exception_handler,
 )
+from src.guardrails import GuardrailError
 from src.logging_config import request_id_var, setup_logging
 from src.mcp_client import search_knowledge as mcp_search_knowledge
 from src.rate_limit import ask_limiter, login_limiter
@@ -555,11 +556,23 @@ def knowledge_ask(
             status_code=401,
         )
 
-    result = generate_answer_with_citations(
-        question=question.strip(),
-        tenant_id=user.tenant_id,
-        user_role=user.role,
-    )
+    try:
+        result = generate_answer_with_citations(
+            question=question.strip(),
+            tenant_id=user.tenant_id,
+            user_role=user.role,
+        )
+    except GuardrailError as exc:
+        is_quota = str(exc) == "Request quota exceeded"
+        message = (
+            "Request limit reached. Please try again later."
+            if is_quota
+            else "The knowledge service is temporarily unavailable."
+        )
+        return HTMLResponse(
+            f"<p role='alert'>{message}</p>",
+            status_code=429 if is_quota else 503,
+        )
 
     context = {
         "answer": result["answer"],
