@@ -21,6 +21,8 @@ from fastapi.responses import HTMLResponse, RedirectResponse
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 from jinja2 import select_autoescape
+from opentelemetry.instrumentation.fastapi import FastAPIInstrumentor
+from opentelemetry.instrumentation.httpx import HTTPXClientInstrumentor
 from pydantic import BaseModel, Field, field_validator
 from starlette.concurrency import run_in_threadpool
 from starlette.datastructures import MutableHeaders
@@ -52,6 +54,7 @@ from src.session import (
     get_session_user,
     revoke_session,
 )
+from src.telemetry import configure_telemetry
 from src.token_validation import validate_access_token
 
 setup_logging()
@@ -280,6 +283,10 @@ app.add_exception_handler(
 
 app.add_middleware(BodySizeLimitMiddleware)
 app.add_middleware(SecurityHeadersMiddleware)
+
+configure_telemetry("water-rag-api")
+FastAPIInstrumentor.instrument_app(app)
+HTTPXClientInstrumentor().instrument()
 
 
 class AskRequest(BaseModel):

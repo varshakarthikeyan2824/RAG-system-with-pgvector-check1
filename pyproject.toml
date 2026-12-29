@@ -20,6 +20,11 @@ dependencies = [
     "snowflake-connector-python>=5.4.0",
     "databricks-sql-connector>=4.11.0",
     "databricks-sdk>=0.178.0",
+    "opentelemetry-sdk>=1.46.2",
+    "opentelemetry-exporter-otlp>=1.46.2",
+    "opentelemetry-instrumentation-fastapi>=0.67b2",
+    "opentelemetry-instrumentation-asgi>=0.67b2",
+    "opentelemetry-instrumentation-httpx>=0.67b2",
 ]
 
 [dependency-groups]

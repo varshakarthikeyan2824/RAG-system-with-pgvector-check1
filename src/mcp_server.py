@@ -12,11 +12,14 @@ from databricks import sql
 from fastapi.responses import JSONResponse
 from mcp.server.fastmcp import Context, FastMCP
 from mcp.server.transport_security import TransportSecuritySettings
+from opentelemetry.instrumentation.asgi import OpenTelemetryMiddleware
+from opentelemetry.instrumentation.httpx import HTTPXClientInstrumentor
 from pydantic import BaseModel, Field
 
 from src.ask import generate_answer
 from src.config import get_settings
 from src.session import SessionUser, get_session_user
+from src.telemetry import configure_telemetry, trace_async_tool
 
 # Stores the authenticated user for the current MCP request.
 current_user: ContextVar[SessionUser | None] = ContextVar(
@@ -582,6 +585,7 @@ server = FastMCP(
         "Does not create or modify records."
     ),
 )
+@trace_async_tool("search_knowledge")
 async def search_knowledge(question: str) -> str:
     """Search the knowledge base for an answer."""
 
@@ -623,6 +627,7 @@ async def search_knowledge(question: str) -> str:
         "Results are limited to 50 rows."
     ),
 )
+@trace_async_tool("query_operational_data")
 async def query_operational_data(
     data_type: str,
     area_id: int | None = None,
@@ -671,6 +676,7 @@ async def query_operational_data(
         "or engineer. Requires explicit user confirmation before saving."
     ),
 )
+@trace_async_tool("create_service_ticket")
 async def create_service_ticket(
     description: str,
     category: str,
@@ -763,8 +769,10 @@ async def create_service_ticket(
 
 
 # Build the protected MCP HTTP application.
-app = SessionAuthMiddleware(server.streamable_http_app())
+configure_telemetry("water-rag-mcp")
+HTTPXClientInstrumentor().instrument()
 
+app = OpenTelemetryMiddleware(SessionAuthMiddleware(server.streamable_http_app()))
 
 if __name__ == "__main__":
     import uvicorn
