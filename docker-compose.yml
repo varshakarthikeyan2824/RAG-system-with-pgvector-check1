@@ -47,6 +47,10 @@ services:
     build: .
     image: water-rag:release-b
     env_file: app.env
+    environment:
+      OTEL_SERVICE_NAME: water-rag-api
+      OTEL_EXPORTER_OTLP_ENDPOINT: http://jaeger:4317
+      OTEL_EXPORTER_OTLP_PROTOCOL: grpc
     extra_hosts:
       - "host.docker.internal:host-gateway"
     command:
@@ -79,6 +83,10 @@ services:
     build: .
     image: water-rag:release-b
     env_file: app.env
+    environment:
+      OTEL_SERVICE_NAME: water-rag-mcp
+      OTEL_EXPORTER_OTLP_ENDPOINT: http://jaeger:4317
+      OTEL_EXPORTER_OTLP_PROTOCOL: grpc
     extra_hosts:
       - "host.docker.internal:host-gateway"
     command:
@@ -111,6 +119,16 @@ services:
       start_period: 15s
     networks:
       - default
+
+  jaeger:
+    <<: *hardening
+    image: cr.jaegertracing.io/jaegertracing/jaeger:2.23.0
+    ports:
+      - "127.0.0.1:16686:16686"
+    read_only: true
+    tmpfs: ["/tmp"]
+    mem_limit: 256m
+
 
   presidio-analyzer:
     <<: *hardening
