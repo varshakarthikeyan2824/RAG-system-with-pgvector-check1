@@ -1,9 +1,8 @@
-import json
 from decimal import Decimal
 from functools import lru_cache
-from urllib.request import Request, urlopen
 from uuid import uuid4
 
+import httpx
 import psycopg
 from groq import Groq
 from psycopg.types.json import Jsonb
@@ -21,10 +20,18 @@ TOKENIZER_MODELS = {
     "ollama": "Qwen/Qwen3-1.7B",
 }
 
+TOKENIZER_REVISIONS = {
+    "openai/gpt-oss-20b": "6cee5e81ee83917806bbde320786a8fb61efebee",
+    "Qwen/Qwen3-1.7B": "70d244cc86ccca08cf5af4e1e306ecf908b1ad5e",
+}
+
 
 @lru_cache(maxsize=2)
 def _load_tokenizer(model_name):
-    return AutoTokenizer.from_pretrained(model_name)
+    return AutoTokenizer.from_pretrained(
+        model_name,
+        revision=TOKENIZER_REVISIONS[model_name],
+    )
 
 
 def _check_input_token_limit(messages, simple, tenant_id):
@@ -272,8 +279,9 @@ def _finalize_request(
 def _call_ollama(messages):
     settings = get_settings()
 
-    payload = json.dumps(
-        {
+    response = httpx.post(
+        settings.ollama_chat_url,
+        json={
             "model": settings.llm_simple_model,
             "messages": messages,
             "stream": False,
@@ -281,18 +289,11 @@ def _call_ollama(messages):
             "options": {
                 "num_predict": MAX_OUTPUT_TOKENS,
             },
-        }
-    ).encode()
-
-    request = Request(
-        settings.ollama_chat_url,
-        data=payload,
-        headers={"Content-Type": "application/json"},
-        method="POST",
+        },
+        timeout=60,
     )
-
-    with urlopen(request, timeout=60) as response:
-        result = json.loads(response.read().decode())
+    response.raise_for_status()
+    result = response.json()
 
     return (
         result["message"]["content"].strip(),

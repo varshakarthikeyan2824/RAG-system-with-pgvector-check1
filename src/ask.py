@@ -173,6 +173,7 @@ def generate_answer_with_citations(
         "citations": citations,
     }
 
+
 def generate_answer(question, tenant_id, user_role, user_id=None):
     result = generate_answer_with_citations(
         question=question,
@@ -181,6 +182,7 @@ def generate_answer(question, tenant_id, user_role, user_id=None):
         user_id=user_id,
     )
     return result["answer"]
+
 
 if __name__ == "__main__":
     question = "Which water outages are currently active?"

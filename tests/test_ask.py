@@ -34,9 +34,7 @@ def test_pii_is_redacted_before_retrieval_and_groq(monkeypatch):
 
     def fake_gateway(**kwargs):
         captured["messages"] = kwargs["messages"]
-        return (
-            "Contact charlie@example.com. [reports/[EMAIL_ADDRESS]]"
-        )
+        return "Contact charlie@example.com. [reports/[EMAIL_ADDRESS]]"
 
     monkeypatch.setattr(
         ask,

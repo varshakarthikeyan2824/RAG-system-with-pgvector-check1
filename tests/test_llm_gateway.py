@@ -314,23 +314,19 @@ def test_ollama_receives_output_token_limit(monkeypatch):
     captured = {}
 
     class FakeResponse:
-        def __enter__(self):
-            return self
+        def raise_for_status(self):
+            pass
 
-        def __exit__(self, *args):
-            return False
+        def json(self):
+            return {
+                "message": {"content": "Local answer"},
+                "prompt_eval_count": 20,
+                "eval_count": 10,
+            }
 
-        def read(self):
-            return json.dumps(
-                {
-                    "message": {"content": "Local answer"},
-                    "prompt_eval_count": 20,
-                    "eval_count": 10,
-                }
-            ).encode()
-
-    def fake_urlopen(request, timeout):
-        captured["payload"] = json.loads(request.data.decode())
+    def fake_post(url, json, timeout):
+        captured["url"] = url
+        captured["payload"] = json
         captured["timeout"] = timeout
         return FakeResponse()
 
@@ -342,9 +338,9 @@ def test_ollama_receives_output_token_limit(monkeypatch):
         lambda: settings,
     )
     monkeypatch.setattr(
-        llm_gateway,
-        "urlopen",
-        fake_urlopen,
+        llm_gateway.httpx,
+        "post",
+        fake_post,
     )
 
     result = llm_gateway._call_ollama(messages=[{"role": "user", "content": "Test"}])
@@ -353,4 +349,5 @@ def test_ollama_receives_output_token_limit(monkeypatch):
         llm_gateway.MAX_OUTPUT_TOKENS
     )
     assert captured["timeout"] == 60
+    assert captured["url"] == settings.ollama_chat_url
     assert result == ("Local answer", 20, 10)
