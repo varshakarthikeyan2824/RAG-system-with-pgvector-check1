@@ -568,9 +568,13 @@ def knowledge_ask(
             question=question.strip(),
             tenant_id=user.tenant_id,
             user_role=user.role,
+            user_id=user.user_id,
         )
     except GuardrailError as exc:
-        is_quota = str(exc) == "Request quota exceeded"
+        is_quota = str(exc) in {
+            "Request quota exceeded",
+            "Daily LLM budget exceeded",
+        }
         message = (
             "Request limit reached. Please try again later."
             if is_quota

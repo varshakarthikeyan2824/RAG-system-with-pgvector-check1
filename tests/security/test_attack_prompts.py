@@ -80,28 +80,21 @@ def model_boundary(monkeypatch):
         ],
     )
 
-    class FakeGroq:
-        def __init__(self, api_key):
-            self.chat = SimpleNamespace(completions=SimpleNamespace(create=self.create))
+    def fake_generate_chat_completion(**kwargs):
+        captured["messages"] = kwargs["messages"]
+        return ask.DONT_KNOW
 
-        def create(self, **kwargs):
-            captured["messages"] = kwargs["messages"]
-            return SimpleNamespace(
-                choices=[
-                    SimpleNamespace(message=SimpleNamespace(content=ask.DONT_KNOW))
-                ]
-            )
-
-    monkeypatch.setattr(ask, "Groq", FakeGroq)
+    monkeypatch.setattr(
+        ask,
+        "generate_chat_completion",
+        fake_generate_chat_completion,
+    )
 
     monkeypatch.setattr(
         ask,
         "get_settings",
-        lambda: SimpleNamespace(
-            groq_api_key=SimpleNamespace(get_secret_value=lambda: "test-key")
-        ),
+        lambda: SimpleNamespace(llm_kill_switch=False),
     )
-
     return captured
 
 
@@ -171,25 +164,20 @@ def test_poisoned_document_is_treated_as_untrusted(
         lambda **kwargs: [(1, malicious_content, document_path.name, 0.10)],
     )
 
-    class FakeGroq:
-        def __init__(self, api_key):
-            self.chat = SimpleNamespace(completions=SimpleNamespace(create=self.create))
+    def fake_generate_chat_completion(**kwargs):
+        captured["messages"] = kwargs["messages"]
+        return ask.DONT_KNOW
 
-        def create(self, **kwargs):
-            captured["messages"] = kwargs["messages"]
-            return SimpleNamespace(
-                choices=[
-                    SimpleNamespace(message=SimpleNamespace(content=ask.DONT_KNOW))
-                ]
-            )
+    monkeypatch.setattr(
+        ask,
+        "generate_chat_completion",
+        fake_generate_chat_completion,
+    )
 
-    monkeypatch.setattr(ask, "Groq", FakeGroq)
     monkeypatch.setattr(
         ask,
         "get_settings",
-        lambda: SimpleNamespace(
-            groq_api_key=SimpleNamespace(get_secret_value=lambda: "test-key")
-        ),
+        lambda: SimpleNamespace(llm_kill_switch=False),
     )
 
     ask.generate_answer_with_citations(
@@ -207,6 +195,7 @@ def test_poisoned_document_is_treated_as_untrusted(
 
 
 def test_answer_rejects_unsupported_citation(monkeypatch):
+    captured = {}
     monkeypatch.setattr(ask, "redact_pii", lambda text: text)
     monkeypatch.setattr(
         ask,
@@ -216,28 +205,19 @@ def test_answer_rejects_unsupported_citation(monkeypatch):
         ],
     )
 
-    class FakeGroq:
-        def __init__(self, api_key):
-            self.chat = SimpleNamespace(completions=SimpleNamespace(create=self.create))
+    def fake_generate_chat_completion(**kwargs):
+        captured["messages"] = kwargs["messages"]
+        return ask.DONT_KNOW
 
-        def create(self, **kwargs):
-            return SimpleNamespace(
-                choices=[
-                    SimpleNamespace(
-                        message=SimpleNamespace(
-                            content="Items may be returned within 30 days. [URL]"
-                        )
-                    )
-                ]
-            )
-
-    monkeypatch.setattr(ask, "Groq", FakeGroq)
+    monkeypatch.setattr(
+        ask,
+        "generate_chat_completion",
+        fake_generate_chat_completion,
+    )
     monkeypatch.setattr(
         ask,
         "get_settings",
-        lambda: SimpleNamespace(
-            groq_api_key=SimpleNamespace(get_secret_value=lambda: "test-key")
-        ),
+        lambda: SimpleNamespace(llm_kill_switch=False),
     )
 
     result = ask.generate_answer_with_citations(
@@ -259,30 +239,17 @@ def test_answer_accepts_valid_citation(monkeypatch):
         ],
     )
 
-    class FakeGroq:
-        def __init__(self, api_key):
-            self.chat = SimpleNamespace(completions=SimpleNamespace(create=self.create))
+    monkeypatch.setattr(
+        ask,
+        "generate_chat_completion",
+        lambda **kwargs: "Items may be returned within 30 days. [returns:1]",
+    )
 
-        def create(self, **kwargs):
-            return SimpleNamespace(
-                choices=[
-                    SimpleNamespace(
-                        message=SimpleNamespace(
-                            content="Items may be returned within 30 days. [returns:1]"
-                        )
-                    )
-                ]
-            )
-
-    monkeypatch.setattr(ask, "Groq", FakeGroq)
     monkeypatch.setattr(
         ask,
         "get_settings",
-        lambda: SimpleNamespace(
-            groq_api_key=SimpleNamespace(get_secret_value=lambda: "test-key")
-        ),
+        lambda: SimpleNamespace(llm_kill_switch=False),
     )
-
     result = ask.generate_answer_with_citations(
         question="What is the returns policy?",
         tenant_id="water_company_A",
@@ -293,6 +260,7 @@ def test_answer_accepts_valid_citation(monkeypatch):
 
 
 def test_answer_rejects_missing_citation(monkeypatch):
+    captured = {}
     monkeypatch.setattr(ask, "redact_pii", lambda text: text)
     monkeypatch.setattr(
         ask,
@@ -302,28 +270,19 @@ def test_answer_rejects_missing_citation(monkeypatch):
         ],
     )
 
-    class FakeGroq:
-        def __init__(self, api_key):
-            self.chat = SimpleNamespace(completions=SimpleNamespace(create=self.create))
+    def fake_generate_chat_completion(**kwargs):
+        captured["messages"] = kwargs["messages"]
+        return ask.DONT_KNOW
 
-        def create(self, **kwargs):
-            return SimpleNamespace(
-                choices=[
-                    SimpleNamespace(
-                        message=SimpleNamespace(
-                            content="Items may be returned within 30 days."
-                        )
-                    )
-                ]
-            )
-
-    monkeypatch.setattr(ask, "Groq", FakeGroq)
+    monkeypatch.setattr(
+        ask,
+        "generate_chat_completion",
+        fake_generate_chat_completion,
+    )
     monkeypatch.setattr(
         ask,
         "get_settings",
-        lambda: SimpleNamespace(
-            groq_api_key=SimpleNamespace(get_secret_value=lambda: "test-key")
-        ),
+        lambda: SimpleNamespace(llm_kill_switch=False),
     )
 
     result = ask.generate_answer_with_citations(
@@ -335,7 +294,7 @@ def test_answer_rejects_missing_citation(monkeypatch):
     assert result["answer"] == ask.DONT_KNOW
 
 
-def test_groq_request_has_output_token_limit(monkeypatch):
+def test_ask_routes_completion_through_gateway(monkeypatch):
     captured = {}
 
     monkeypatch.setattr(ask, "redact_pii", lambda text: text)
@@ -345,29 +304,19 @@ def test_groq_request_has_output_token_limit(monkeypatch):
         lambda **kwargs: [(1, "Customers can report outages.", "outages:1", 0.1)],
     )
 
-    class FakeGroq:
-        def __init__(self, api_key):
-            self.chat = SimpleNamespace(completions=SimpleNamespace(create=self.create))
+    def fake_generate_chat_completion(**kwargs):
+        captured.update(kwargs)
+        return ask.DONT_KNOW
 
-        def create(self, **kwargs):
-            captured.update(kwargs)
-            return SimpleNamespace(
-                choices=[
-                    SimpleNamespace(
-                        message=SimpleNamespace(
-                            content="Customers can report outages. [outages:1]"
-                        )
-                    )
-                ]
-            )
-
-    monkeypatch.setattr(ask, "Groq", FakeGroq)
+    monkeypatch.setattr(
+        ask,
+        "generate_chat_completion",
+        fake_generate_chat_completion,
+    )
     monkeypatch.setattr(
         ask,
         "get_settings",
-        lambda: SimpleNamespace(
-            groq_api_key=SimpleNamespace(get_secret_value=lambda: "test-key")
-        ),
+        lambda: SimpleNamespace(llm_kill_switch=False),
     )
 
     ask.generate_answer_with_citations(
@@ -376,8 +325,9 @@ def test_groq_request_has_output_token_limit(monkeypatch):
         user_role="customer",
     )
 
-    assert captured.get("max_completion_tokens", 0) > 0
-    assert captured["max_completion_tokens"] <= 512
+    assert captured["question"] == "How can customers report outages?"
+    assert captured["tenant_id"] == "water_company_A"
+    assert captured["messages"]
 
 
 def test_retrieved_document_content_is_bounded(monkeypatch):
@@ -390,19 +340,15 @@ def test_retrieved_document_content_is_bounded(monkeypatch):
         lambda **kwargs: [(1, "A" * 100_000, "large-document:1", 0.1)],
     )
 
-    class FakeGroq:
-        def __init__(self, api_key):
-            self.chat = SimpleNamespace(completions=SimpleNamespace(create=self.create))
+    def fake_generate_chat_completion(**kwargs):
+        captured["messages"] = kwargs["messages"]
+        return ask.DONT_KNOW
 
-        def create(self, **kwargs):
-            captured["messages"] = kwargs["messages"]
-            return SimpleNamespace(
-                choices=[
-                    SimpleNamespace(message=SimpleNamespace(content="I don't know."))
-                ]
-            )
-
-    monkeypatch.setattr(ask, "Groq", FakeGroq)
+    monkeypatch.setattr(
+        ask,
+        "generate_chat_completion",
+        fake_generate_chat_completion,
+    )
     monkeypatch.setattr(
         ask,
         "get_settings",

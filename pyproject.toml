@@ -25,6 +25,7 @@ dependencies = [
     "opentelemetry-instrumentation-fastapi>=0.67b2",
     "opentelemetry-instrumentation-asgi>=0.67b2",
     "opentelemetry-instrumentation-httpx>=0.67b2",
+    "transformers>=4.57,<5",
 ]
 
 [dependency-groups]

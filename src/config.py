@@ -1,3 +1,4 @@
+from decimal import Decimal
 from functools import lru_cache
 from pathlib import Path
 from typing import Literal
@@ -17,7 +18,21 @@ class Settings(BaseSettings):
     presidio_analyzer_url: str = "http://localhost:3000"
     mcp_server_url: str = "http://mcp:8001/mcp"
     llm_kill_switch: bool = False
+    ollama_chat_url: str = "http://host.docker.internal:11434/api/chat"
 
+    llm_primary_model: str = "openai/gpt-oss-20b"
+    llm_fallback_model: str = "openai/gpt-oss-120b"
+    llm_simple_model: str = "qwen3:1.7b"
+
+    llm_daily_budget_usd: Decimal = Decimal("0.50")
+
+    llm_primary_input_price: Decimal = Decimal("0.17")
+    llm_primary_cached_input_price: Decimal = Decimal("0.09")
+    llm_primary_output_price: Decimal = Decimal("0.36")
+
+    llm_fallback_input_price: Decimal = Decimal("0.33")
+    llm_fallback_cached_input_price: Decimal = Decimal("0.17")
+    llm_fallback_output_price: Decimal = Decimal("0.71")
     # Microsoft Entra ID settings
     entra_tenant_id: str | None = None
     entra_client_id: str | None = None
