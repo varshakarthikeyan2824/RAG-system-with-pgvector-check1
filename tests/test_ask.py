@@ -32,34 +32,16 @@ def test_pii_is_redacted_before_retrieval_and_groq(monkeypatch):
         fake_search_documents,
     )
 
-    class FakeGroq:
-        def __init__(self, api_key):
-            captured["api_key"] = api_key
-            self.chat = SimpleNamespace(completions=SimpleNamespace(create=self.create))
-
-        def create(self, **kwargs):
-            captured["messages"] = kwargs["messages"]
-
-            return SimpleNamespace(
-                choices=[
-                    SimpleNamespace(
-                        message=SimpleNamespace(
-                            content=(
-                                "Contact charlie@example.com. [reports/[EMAIL_ADDRESS]]"
-                            )
-                        )
-                    )
-                ]
-            )
-
-    monkeypatch.setattr(ask, "Groq", FakeGroq)
+    def fake_gateway(**kwargs):
+        captured["messages"] = kwargs["messages"]
+        return (
+            "Contact charlie@example.com. [reports/[EMAIL_ADDRESS]]"
+        )
 
     monkeypatch.setattr(
         ask,
-        "get_settings",
-        lambda: SimpleNamespace(
-            groq_api_key=SimpleNamespace(get_secret_value=lambda: "test-key")
-        ),
+        "generate_chat_completion",
+        fake_gateway,
     )
 
     result = ask.generate_answer_with_citations(
@@ -99,12 +81,14 @@ def test_returns_dont_know_when_no_documents_are_retrieved(monkeypatch):
         lambda **kwargs: [],
     )
 
-    class FakeGroq:
-        def __init__(self, **kwargs):
-            raise AssertionError("Groq should not be called")
+    def unexpected_gateway(**kwargs):
+        raise AssertionError("Gateway should not be called")
 
-    monkeypatch.setattr(ask, "Groq", FakeGroq)
-
+    monkeypatch.setattr(
+        ask,
+        "generate_chat_completion",
+        unexpected_gateway,
+    )
     result = ask.generate_answer_with_citations(
         question="What is the water quality in Area 10?",
         tenant_id="water_company_A",
@@ -123,12 +107,14 @@ def test_returns_dont_know_when_retrieval_distance_exceeds_threshold(monkeypatch
         lambda **kwargs: [(1, "Unrelated document content.", "unrelated.txt", 0.75)],
     )
 
-    class FakeGroq:
-        def __init__(self, **kwargs):
-            raise AssertionError("Groq should not be called")
+    def unexpected_gateway(**kwargs):
+        raise AssertionError("Gateway should not be called")
 
-    monkeypatch.setattr(ask, "Groq", FakeGroq)
-
+    monkeypatch.setattr(
+        ask,
+        "generate_chat_completion",
+        unexpected_gateway,
+    )
     result = ask.generate_answer_with_citations(
         question="What is the water quality in Area 10?",
         tenant_id="water_company_A",
@@ -154,27 +140,14 @@ def test_retrieved_documents_are_treated_as_untrusted(monkeypatch):
         lambda **kwargs: [(1, malicious_content, "malicious.txt", 0.10)],
     )
 
-    class FakeGroq:
-        def __init__(self, api_key):
-            self.chat = SimpleNamespace(completions=SimpleNamespace(create=self.create))
-
-        def create(self, **kwargs):
-            captured["messages"] = kwargs["messages"]
-
-            return SimpleNamespace(
-                choices=[
-                    SimpleNamespace(message=SimpleNamespace(content=ask.DONT_KNOW))
-                ]
-            )
-
-    monkeypatch.setattr(ask, "Groq", FakeGroq)
+    def fake_gateway(**kwargs):
+        captured["messages"] = kwargs["messages"]
+        return ask.DONT_KNOW
 
     monkeypatch.setattr(
         ask,
-        "get_settings",
-        lambda: SimpleNamespace(
-            groq_api_key=SimpleNamespace(get_secret_value=lambda: "test-key")
-        ),
+        "generate_chat_completion",
+        fake_gateway,
     )
 
     ask.generate_answer_with_citations(

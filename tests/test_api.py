@@ -409,7 +409,7 @@ def test_knowledge_ask_uses_authenticated_user(monkeypatch):
     assert response.status_code == 200
     assert seen["tenant_id"] == "water_company_A"
     assert seen["user_role"] == "engineer"
-
+    assert seen["user_id"] == "u_eng"
 
 def test_knowledge_answer_escapes_untrusted_html(monkeypatch):
     user = namedtuple("User", ["user_id", "tenant_id", "role"])(
