@@ -380,3 +380,9 @@ Date: 31 December 2026
 - Decide and configure an alerting destination and alert ownership.
 - Verify trace receipt and alert delivery in a future observability test.
 - Review the Kubernetes apply/rollback configuration-management warning.
+
+## Day 35 status (31 December 2026)
+
+Closed with open items:
+- Alerts: rules proposed, none deployed.
+- Smoke test with a real question after the latest fixes: not yet run.
