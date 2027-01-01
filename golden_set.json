@@ -1,43 +1,402 @@
 [
-  {"question": "What is the status of Kestrel 001?", "expected_source": "outage_reports:1"},
-  {"question": "Is Elm 002 currently active?", "expected_source": "outage_reports:2"},
-  {"question": "What is the status of Dahlia 003?", "expected_source": "outage_reports:3"},
-  {"question": "What is the status of Garnet 004?", "expected_source": "outage_reports:4"},
-  {"question": "What is the status of Dahlia 005?", "expected_source": "outage_reports:5"},
-  {"question": "Is Elm 006 an active outage?", "expected_source": "outage_reports:6"},
-  {"question": "What is the status of Alder 007?", "expected_source": "outage_reports:7"},
-  {"question": "Is Garnet 008 active or inactive?", "expected_source": "outage_reports:8"},
-  {"question": "What is the status of Flint 009?", "expected_source": "outage_reports:9"},
-  {"question": "What is the status of Flint 010?", "expected_source": "outage_reports:10"},
-  {"question": "When was Garnet 011 created?", "expected_source": "outage_reports:11"},
-  {"question": "What category is assigned to Alder 012?", "expected_source": "outage_reports:12"},
-  {"question": "Is Dahlia 013 active or pending?", "expected_source": "outage_reports:13"},
-  {"question": "What is the status of Indigo 014?", "expected_source": "outage_reports:14"},
-  {"question": "When was Dahlia 015 created?", "expected_source": "outage_reports:15"},
-  {"question": "What category does Jasper 016 belong to?", "expected_source": "outage_reports:16"},
-  {"question": "Is Jasper 017 currently pending?", "expected_source": "outage_reports:17"},
-  {"question": "What is the status of Elm 018?", "expected_source": "outage_reports:18"},
-  {"question": "When was Hazel 019 created?", "expected_source": "outage_reports:19"},
-  {"question": "What category is assigned to Flint 020?", "expected_source": "outage_reports:20"},
-
-  {"question": "What is the affected area category for area 1 related to Jasper 033?", "expected_source": "areas:1"},
-  {"question": "What amount is recorded for area 2 related to Hazel 044?", "expected_source": "areas:2"},
-  {"question": "What is the affected area category for area 3 related to Garnet 008?", "expected_source": "areas:3"},
-  {"question": "What amount is recorded for area 4 related to Hazel 051?", "expected_source": "areas:4"},
-  {"question": "What category and amount are recorded for area 10 related to Cobalt 052?", "expected_source": "areas:10"},
-  {"question": "What is the affected area category for area 11 related to Garnet 034?", "expected_source": "areas:11"},
-  {"question": "What amount is recorded for area 12 related to Jasper 016?", "expected_source": "areas:12"},
-  {"question": "What category is assigned to area 13 related to Dahlia 015?", "expected_source": "areas:13"},
-  {"question": "What amount is recorded for area 14 related to Dahlia 041?", "expected_source": "areas:14"},
-  {"question": "What category is assigned to area 15 related to Linden 024?", "expected_source": "areas:15"},
-  {"question": "What amount is recorded for area 16 related to Garnet 004?", "expected_source": "areas:16"},
-  {"question": "What category is assigned to area 17 related to Linden 021?", "expected_source": "areas:17"},
-  {"question": "What amount is recorded for area 18 related to Flint 020?", "expected_source": "areas:18"},
-  {"question": "What category is assigned to area 19 related to Indigo 031?", "expected_source": "areas:19"},
-  {"question": "What amount is recorded for area 20 related to Briar 025?", "expected_source": "areas:20"},
-  {"question": "What category is assigned to area 21 related to Flint 010?", "expected_source": "areas:21"},
-  {"question": "What amount is recorded for area 22 related to Garnet 004?", "expected_source": "areas:22"},
-  {"question": "What category is assigned to area 23 related to Jasper 016?", "expected_source": "areas:23"},
-  {"question": "What amount is recorded for area 24 related to Garnet 011?", "expected_source": "areas:24"},
-  {"question": "What category is assigned to area 25 related to Jasper 057?", "expected_source": "areas:25"}
+  {
+    "question": "What is the status of Kestrel 001?",
+    "expected_source": "outage_reports:1"
+  },
+  {
+    "question": "Is Elm 002 currently active?",
+    "expected_source": "outage_reports:2"
+  },
+  {
+    "question": "What is the status of Dahlia 003?",
+    "expected_source": "outage_reports:3"
+  },
+  {
+    "question": "What is the status of Garnet 004?",
+    "expected_source": "outage_reports:4"
+  },
+  {
+    "question": "What is the status of Dahlia 005?",
+    "expected_source": "outage_reports:5"
+  },
+  {
+    "question": "Is Elm 006 an active outage?",
+    "expected_source": "outage_reports:6"
+  },
+  {
+    "question": "What is the status of Alder 007?",
+    "expected_source": "outage_reports:7"
+  },
+  {
+    "question": "Is Garnet 008 active or inactive?",
+    "expected_source": "outage_reports:8"
+  },
+  {
+    "question": "What is the status of Flint 009?",
+    "expected_source": "outage_reports:9"
+  },
+  {
+    "question": "What is the status of Flint 010?",
+    "expected_source": "outage_reports:10"
+  },
+  {
+    "question": "When was Garnet 011 created?",
+    "expected_source": "outage_reports:11"
+  },
+  {
+    "question": "What category is assigned to Alder 012?",
+    "expected_source": "outage_reports:12"
+  },
+  {
+    "question": "Is Dahlia 013 active or pending?",
+    "expected_source": "outage_reports:13"
+  },
+  {
+    "question": "What is the status of Indigo 014?",
+    "expected_source": "outage_reports:14"
+  },
+  {
+    "question": "When was Dahlia 015 created?",
+    "expected_source": "outage_reports:15"
+  },
+  {
+    "question": "What category does Jasper 016 belong to?",
+    "expected_source": "outage_reports:16"
+  },
+  {
+    "question": "Is Jasper 017 currently pending?",
+    "expected_source": "outage_reports:17"
+  },
+  {
+    "question": "What is the status of Elm 018?",
+    "expected_source": "outage_reports:18"
+  },
+  {
+    "question": "When was Hazel 019 created?",
+    "expected_source": "outage_reports:19"
+  },
+  {
+    "question": "What category is assigned to Flint 020?",
+    "expected_source": "outage_reports:20"
+  },
+  {
+    "question": "What is the affected area category for area 1 related to Jasper 033?",
+    "expected_source": "areas:1"
+  },
+  {
+    "question": "What amount is recorded for area 2 related to Hazel 044?",
+    "expected_source": "areas:2"
+  },
+  {
+    "question": "What is the affected area category for area 3 related to Garnet 008?",
+    "expected_source": "areas:3"
+  },
+  {
+    "question": "What amount is recorded for area 4 related to Hazel 051?",
+    "expected_source": "areas:4"
+  },
+  {
+    "question": "What category and amount are recorded for area 10 related to Cobalt 052?",
+    "expected_source": "areas:10"
+  },
+  {
+    "question": "What is the affected area category for area 11 related to Garnet 034?",
+    "expected_source": "areas:11"
+  },
+  {
+    "question": "What amount is recorded for area 12 related to Jasper 016?",
+    "expected_source": "areas:12"
+  },
+  {
+    "question": "What category is assigned to area 13 related to Dahlia 015?",
+    "expected_source": "areas:13"
+  },
+  {
+    "question": "What amount is recorded for area 14 related to Dahlia 041?",
+    "expected_source": "areas:14"
+  },
+  {
+    "question": "What category is assigned to area 15 related to Linden 024?",
+    "expected_source": "areas:15"
+  },
+  {
+    "question": "What amount is recorded for area 16 related to Garnet 004?",
+    "expected_source": "areas:16"
+  },
+  {
+    "question": "What category is assigned to area 17 related to Linden 021?",
+    "expected_source": "areas:17"
+  },
+  {
+    "question": "What amount is recorded for area 18 related to Flint 020?",
+    "expected_source": "areas:18"
+  },
+  {
+    "question": "What category is assigned to area 19 related to Indigo 031?",
+    "expected_source": "areas:19"
+  },
+  {
+    "question": "What amount is recorded for area 20 related to Briar 025?",
+    "expected_source": "areas:20"
+  },
+  {
+    "question": "What category is assigned to area 21 related to Flint 010?",
+    "expected_source": "areas:21"
+  },
+  {
+    "question": "What amount is recorded for area 22 related to Garnet 004?",
+    "expected_source": "areas:22"
+  },
+  {
+    "question": "What category is assigned to area 23 related to Jasper 016?",
+    "expected_source": "areas:23"
+  },
+  {
+    "question": "What amount is recorded for area 24 related to Garnet 011?",
+    "expected_source": "areas:24"
+  },
+  {
+    "question": "What category is assigned to area 25 related to Jasper 057?",
+    "expected_source": "areas:25"
+  },
+  {
+    "question": "What is the status of Linden 021?",
+    "expected_source": "outage_reports:21"
+  },
+  {
+    "question": "What category is assigned to Dahlia 022?",
+    "expected_source": "outage_reports:22"
+  },
+  {
+    "question": "Is Dahlia 023 currently inactive?",
+    "expected_source": "outage_reports:23"
+  },
+  {
+    "question": "When was Linden 024 created?",
+    "expected_source": "outage_reports:24"
+  },
+  {
+    "question": "What is the category of Briar 025?",
+    "expected_source": "outage_reports:25"
+  },
+  {
+    "question": "Is Garnet 026 an active outage?",
+    "expected_source": "outage_reports:26"
+  },
+  {
+    "question": "What is the status of Briar 027?",
+    "expected_source": "outage_reports:27"
+  },
+  {
+    "question": "When was Alder 028 created?",
+    "expected_source": "outage_reports:28"
+  },
+  {
+    "question": "Is Dahlia 029 currently pending?",
+    "expected_source": "outage_reports:29"
+  },
+  {
+    "question": "What category is assigned to Indigo 030?",
+    "expected_source": "outage_reports:30"
+  },
+  {
+    "question": "What is the status of Indigo 031?",
+    "expected_source": "outage_reports:31"
+  },
+  {
+    "question": "When was Garnet 032 created?",
+    "expected_source": "outage_reports:32"
+  },
+  {
+    "question": "Is Jasper 033 currently inactive?",
+    "expected_source": "outage_reports:33"
+  },
+  {
+    "question": "What category does Garnet 034 belong to?",
+    "expected_source": "outage_reports:34"
+  },
+  {
+    "question": "Is Flint 035 currently active?",
+    "expected_source": "outage_reports:35"
+  },
+  {
+    "question": "When was Garnet 036 created?",
+    "expected_source": "outage_reports:36"
+  },
+  {
+    "question": "What is the status of Kestrel 037?",
+    "expected_source": "outage_reports:37"
+  },
+  {
+    "question": "What category is assigned to Garnet 038?",
+    "expected_source": "outage_reports:38"
+  },
+  {
+    "question": "Is Briar 039 currently pending?",
+    "expected_source": "outage_reports:39"
+  },
+  {
+    "question": "When was Elm 040 created?",
+    "expected_source": "outage_reports:40"
+  },
+  {
+    "question": "What is the status of Dahlia 041?",
+    "expected_source": "outage_reports:41"
+  },
+  {
+    "question": "What category does Hazel 042 belong to?",
+    "expected_source": "outage_reports:42"
+  },
+  {
+    "question": "Is Flint 043 currently pending?",
+    "expected_source": "outage_reports:43"
+  },
+  {
+    "question": "When was Hazel 044 created?",
+    "expected_source": "outage_reports:44"
+  },
+  {
+    "question": "What is the status of Indigo 045?",
+    "expected_source": "outage_reports:45"
+  },
+  {
+    "question": "What category is assigned to Indigo 046?",
+    "expected_source": "outage_reports:46"
+  },
+  {
+    "question": "Is Linden 047 currently inactive?",
+    "expected_source": "outage_reports:47"
+  },
+  {
+    "question": "When was Indigo 048 created?",
+    "expected_source": "outage_reports:48"
+  },
+  {
+    "question": "What category does Briar 049 belong to?",
+    "expected_source": "outage_reports:49"
+  },
+  {
+    "question": "What is the status of Elm 050?",
+    "expected_source": "outage_reports:50"
+  },
+  {
+    "question": "What label is assigned to area 26 related to Indigo 046?",
+    "expected_source": "areas:26"
+  },
+  {
+    "question": "What amount is recorded for area 27 related to Alder 012?",
+    "expected_source": "areas:27"
+  },
+  {
+    "question": "What is the category and amount for area 28 related to Cobalt 052?",
+    "expected_source": "areas:28"
+  },
+  {
+    "question": "What label is assigned to area 29 related to Flint 043?",
+    "expected_source": "areas:29"
+  },
+  {
+    "question": "What amount is recorded for area 30 related to Hazel 019?",
+    "expected_source": "areas:30"
+  },
+  {
+    "question": "What is the affected area category for area 31 related to Elm 006?",
+    "expected_source": "areas:31"
+  },
+  {
+    "question": "What amount is recorded for area 32 related to Kestrel 037?",
+    "expected_source": "areas:32"
+  },
+  {
+    "question": "What label is assigned to area 33 related to Garnet 004?",
+    "expected_source": "areas:33"
+  },
+  {
+    "question": "What is the category and amount for area 34 related to Flint 010?",
+    "expected_source": "areas:34"
+  },
+  {
+    "question": "What amount is recorded for area 35 related to Hazel 019?",
+    "expected_source": "areas:35"
+  },
+  {
+    "question": "What label is assigned to area 36 related to Elm 050?",
+    "expected_source": "areas:36"
+  },
+  {
+    "question": "What amount is recorded for area 37 related to Elm 055?",
+    "expected_source": "areas:37"
+  },
+  {
+    "question": "What is the affected area category for area 38 related to Garnet 032?",
+    "expected_source": "areas:38"
+  },
+  {
+    "question": "What amount is recorded for area 39 related to Jasper 058?",
+    "expected_source": "areas:39"
+  },
+  {
+    "question": "What label is assigned to area 40 related to Garnet 026?",
+    "expected_source": "areas:40"
+  },
+  {
+    "question": "What is the category and amount for area 41 related to Garnet 034?",
+    "expected_source": "areas:41"
+  },
+  {
+    "question": "What amount is recorded for area 42 related to Dahlia 029?",
+    "expected_source": "areas:42"
+  },
+  {
+    "question": "What is the affected area category for area 43 related to Indigo 030?",
+    "expected_source": "areas:43"
+  },
+  {
+    "question": "What amount is recorded for area 44 related to Hazel 019?",
+    "expected_source": "areas:44"
+  },
+  {
+    "question": "What label is assigned to area 45 related to Jasper 058?",
+    "expected_source": "areas:45"
+  },
+  {
+    "question": "What amount is recorded for area 46 related to Elm 040?",
+    "expected_source": "areas:46"
+  },
+  {
+    "question": "What is the affected area category for area 47 related to Flint 035?",
+    "expected_source": "areas:47"
+  },
+  {
+    "question": "What amount is recorded for area 48 related to Briar 049?",
+    "expected_source": "areas:48"
+  },
+  {
+    "question": "What label is assigned to area 49 related to Indigo 030?",
+    "expected_source": "areas:49"
+  },
+  {
+    "question": "What is the category and amount for area 50 related to Linden 021?",
+    "expected_source": "areas:50"
+  },
+  {
+    "question": "What amount is recorded for area 51 related to Indigo 046?",
+    "expected_source": "areas:51"
+  },
+  {
+    "question": "What is the affected area category for area 52 related to Briar 049?",
+    "expected_source": "areas:52"
+  },
+  {
+    "question": "What amount is recorded for area 53 related to Indigo 048?",
+    "expected_source": "areas:53"
+  },
+  {
+    "question": "What label is assigned to area 54 related to Dahlia 013?",
+    "expected_source": "areas:54"
+  },
+  {
+    "question": "What is the category and amount for area 55 related to Garnet 008?",
+    "expected_source": "areas:55"
+  }
 ]
