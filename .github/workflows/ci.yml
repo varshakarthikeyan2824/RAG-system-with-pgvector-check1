@@ -94,6 +94,9 @@ jobs:
         run: ./scripts/ci_setup_test_db.sh
       - name: RAG app tests
         run: uv run --frozen pytest -q
+      - name: opsline tests
+        working-directory: opsline_lab
+        run: uv run --frozen --project .. pytest -q
       - name: LangGraph service tests
         working-directory: langgraph_lab
         run: uv run --frozen pytest -q
