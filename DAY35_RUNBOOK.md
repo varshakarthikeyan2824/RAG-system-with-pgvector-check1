@@ -60,6 +60,21 @@ Verify:
     kubectl rollout status deployment/water-rag
     kubectl get pods
 
+### Smoke test (required)
+
+`/health` only shows that the process answers. Also check:
+
+    curl -k https://localhost/health/ready
+
+Then sign in at https://localhost/knowledge and ask one question of more than
+10 words, which uses the Groq route, and one short question, which uses Ollama.
+Ollama must be running on the host.
+
+### First start on an empty volume
+
+The database scripts in docker-compose.yml run only when `pg_data` is empty.
+An existing volume needs any new migration applied by hand.
+
 ## 3. Stop the application
 
 ### Docker Compose
@@ -150,6 +165,16 @@ Then use the confirmed known-good revision:
 
 Always confirm the target image from rollout history before rollback.
 Do not rely on fixed revision numbers from an earlier rehearsal.
+
+### Docker Compose rollback
+
+Always build a new tag for a new release. Running `docker compose build` with an
+old tag overwrites the image you would roll back to. To roll back, set the `app`
+and `mcp` image tags in docker-compose.yml to the previous release, then:
+
+    docker compose up -d --no-build app mcp
+
+Database migrations are not undone by an image rollback.
 
 ## 6. Database backup and restore
 
@@ -247,9 +272,26 @@ Current settings:
 
 Budget enforcement is implemented in the LLM gateway.
 
+### Kill switch
+
+Set `LLM_KILL_SWITCH=true` in app.env, then recreate the containers (a plain
+restart does not reload app.env, and settings are cached in the process):
+
+    docker compose up -d --force-recreate app mcp
+
+This applies to Compose only. The budget does not turn the kill switch on: it
+refuses requests for that user until the next UTC day. On `/ask`, a budget or
+kill-switch refusal currently appears as HTTP 502.
+
 ### Alerts
 
-No dedicated alerting configuration was found during the Day 35 inspection.
+No alerting is deployed. Proposed rules, using the Day 33 thresholds:
+
+| Alert | Condition | First check |
+|---|---|---|
+| Latency | p95 `POST /ask` above 10 s for 5 min | Jaeger: which span is slow |
+| Error rate | 5xx above 5% for 5 min | `docker compose logs app mcp`; budget and kill switch |
+| Groundedness | Failures above 10% for 10 min | `rag.groundedness` spans; recent document changes |
 
 Alerting requires a confirmed notification destination and responsible owner.
 Do not treat Jaeger tracing as an alerting system.
@@ -380,3 +422,19 @@ Date: 31 December 2026
 - Decide and configure an alerting destination and alert ownership.
 - Verify trace receipt and alert delivery in a future observability test.
 - Review the Kubernetes apply/rollback configuration-management warning.
+
+## Day 35 status (31 December 2026)
+
+Closed with open items:
+- Alerts: rules proposed, none deployed.
+- Smoke test with a real question after the latest fixes: not yet run.
+
+### Update (1 January 2027)
+
+Smoke test partly passed: sign-in works and the Groq route gives a cited answer.
+
+Open items:
+- The Ollama route (qwen3:1.7b) answers "I don't know" to "Is Elm 002 currently
+  active?". Before the prompt change, its reply was correct but had no citation.
+- The PII filter mistakes the outage name "Kestrel" for a person.
+- No alerts deployed.

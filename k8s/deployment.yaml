@@ -1,0 +1,39 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: water-rag
+  namespace: default
+spec:
+  replicas: 1
+  selector:
+    matchLabels: {app: water-rag}
+  template:
+    metadata:
+      labels: {app: water-rag}
+    spec:
+      containers:
+        - name: water-rag
+          image: water-rag:release-c
+          imagePullPolicy: IfNotPresent
+          env:
+            - name: OLLAMA_EMBED_URL
+              value: http://172.20.0.1:11434/api/embed
+          envFrom:
+            - secretRef: {name: water-rag-secrets}
+          ports:
+            - {name: http, containerPort: 8000}
+          readinessProbe:
+            httpGet: {path: /health/ready, port: 8000}
+            initialDelaySeconds: 5
+            periodSeconds: 10
+            timeoutSeconds: 5
+            failureThreshold: 3
+          livenessProbe:
+            httpGet: {path: /health, port: 8000}
+            initialDelaySeconds: 10
+            periodSeconds: 20
+            timeoutSeconds: 5
+            failureThreshold: 3
+          resources:
+            requests: {cpu: 100m, memory: 256Mi}
+            limits: {cpu: "1", memory: 512Mi}

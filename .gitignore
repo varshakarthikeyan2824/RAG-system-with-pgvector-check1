@@ -44,3 +44,4 @@ scan-*.txt
 /langgraph_lab/gitleaks.tgz
 /-
 /data/orders_export.csv
+backups/

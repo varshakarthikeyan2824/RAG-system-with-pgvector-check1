@@ -34,6 +34,11 @@ services:
       - ./documents.sql:/docker-entrypoint-initdb.d/20_documents.sql:ro
       - ./migrations/001_authentication.sql:/docker-entrypoint-initdb.d/30_authentication.sql:ro
       - ./migrations/002_entra_sso.sql:/docker-entrypoint-initdb.d/40_entra_sso.sql:ro
+      - ./migrations/003_tenant_area_access.sql:/docker-entrypoint-initdb.d/50_tenant_area_access.sql:ro
+      - ./migrations/004_orders_intake.sql:/docker-entrypoint-initdb.d/60_orders_intake.sql:ro
+      - ./migrations/005_service_tickets.sql:/docker-entrypoint-initdb.d/70_service_tickets.sql:ro
+      - ./migrations/006_guardrail_audit.sql:/docker-entrypoint-initdb.d/80_guardrail_audit.sql:ro
+      - ./migrations/007_llm_cost_tracking.sql:/docker-entrypoint-initdb.d/90_llm_cost_tracking.sql:ro
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
       interval: 10s
@@ -49,6 +54,7 @@ services:
     env_file: app.env
     environment:
       OTEL_SERVICE_NAME: water-rag-api
+      HF_HOME: /tmp/hf  # tokenizer cache; the rest of the filesystem is read-only
       OTEL_EXPORTER_OTLP_ENDPOINT: http://jaeger:4317
       OTEL_EXPORTER_OTLP_PROTOCOL: grpc
     extra_hosts:
@@ -85,6 +91,7 @@ services:
     env_file: app.env
     environment:
       OTEL_SERVICE_NAME: water-rag-mcp
+      HF_HOME: /tmp/hf  # tokenizer cache; the rest of the filesystem is read-only
       OTEL_EXPORTER_OTLP_ENDPOINT: http://jaeger:4317
       OTEL_EXPORTER_OTLP_PROTOCOL: grpc
     extra_hosts:

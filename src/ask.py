@@ -114,7 +114,10 @@ def generate_answer_with_citations(
                 "source ID in square brackets, for example "
                 "[areas:62]. "
                 "If the documents do not support the answer, "
-                "reply exactly: " + DONT_KNOW
+                "reply exactly: "
+                + DONT_KNOW
+                + " An answer without a source ID in square brackets is rejected,"
+                + " even a short yes or no, so always include one."
             ),
         },
         {
@@ -148,6 +151,8 @@ def generate_answer_with_citations(
             record_llm_success()
 
     answer = redact_pii(response.strip())
+    # Some models cite with full-width brackets; accept them as [ ].
+    answer = answer.translate(str.maketrans("\u3010\u3011", "[]"))
     valid_sources = {citation["source"] for citation in citations}
     used_sources = [
         source
@@ -155,7 +160,7 @@ def generate_answer_with_citations(
             r"\[((?:[^\[\]]|\[[^\[\]]*\])*)\]",
             answer,
         )
-        if source not in {"EMAIL_ADDRESS", "PHONE_NUMBER"}
+        if not re.fullmatch(r"[A-Z][A-Z_]*", source)
     ]
 
     is_grounded = bool(used_sources) and all(
