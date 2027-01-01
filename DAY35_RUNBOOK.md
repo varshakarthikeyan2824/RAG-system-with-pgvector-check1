@@ -428,3 +428,13 @@ Date: 31 December 2026
 Closed with open items:
 - Alerts: rules proposed, none deployed.
 - Smoke test with a real question after the latest fixes: not yet run.
+
+### Update (1 January 2027)
+
+Smoke test partly passed: sign-in works and the Groq route gives a cited answer.
+
+Open items:
+- The Ollama route (qwen3:1.7b) answers "I don't know" to "Is Elm 002 currently
+  active?". Before the prompt change, its reply was correct but had no citation.
+- The PII filter mistakes the outage name "Kestrel" for a person.
+- No alerts deployed.
